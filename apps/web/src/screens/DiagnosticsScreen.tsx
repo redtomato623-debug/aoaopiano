@@ -1,3 +1,4 @@
+import { t } from "../locale";
 import { startTransition, useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   createMidiAccessAdapter,
@@ -52,7 +53,7 @@ function createEmptySession(inputs: MidiInputSummary[] = []): MidiDebugSession {
 
 function formatTimestamp(value: string | null): string {
   if (!value) {
-    return "Not yet";
+    return t("Not yet");
   }
 
   return timestampFormatter.format(new Date(value));
@@ -64,10 +65,10 @@ function formatRawData(data: readonly number[]): string {
 
 function formatEventSummary(event: ParsedMidiEvent): string {
   if (event.type === "sustain") {
-    return event.engaged ? "Sustain pedal engaged" : "Sustain pedal released";
+    return event.engaged ? t("Sustain pedal engaged") : t("Sustain pedal released");
   }
 
-  const action = event.type === "note-on" ? "Note on" : "Note off";
+  const action = event.type === "note-on" ? t("Note on") : t("Note off");
   return `${action} ${formatMidiNote(event.note)}`;
 }
 
@@ -161,7 +162,7 @@ export function DiagnosticsScreen() {
       }));
     } catch (error) {
       const failedAt = new Date().toISOString();
-      const message = error instanceof Error ? error.message : "Failed to request MIDI access.";
+      const message = error instanceof Error ? error.message : t("Failed to request MIDI access.");
 
       setAccess(null);
       setAccessState("error");
@@ -184,17 +185,16 @@ export function DiagnosticsScreen() {
     }));
   };
 
-  const requestButtonLabel = access ? "Re-request MIDI access" : "Request MIDI access";
+  const requestButtonLabel = access ? t("Re-request MIDI access") : t("Request MIDI access");
 
   return (
     <div className="screen-stack diagnostics-page">
       <section className="diagnostics-header">
         <div>
-          <span className="eyebrow">Diagnostics</span>
-          <h1>MIDI check</h1>
+          <span className="eyebrow">{t("Diagnostics")}</span>
+          <h1>{t("MIDI check")}</h1>
           <p>
-            Request Web MIDI access, verify connected inputs, and capture note and sustain
-            pedal traffic without leaving the browser.
+            {t("Request Web MIDI access, verify connected inputs, and capture note and sustain pedal traffic without leaving the browser.")}
           </p>
           <div className="button-row">
             <button
@@ -203,22 +203,21 @@ export function DiagnosticsScreen() {
               onClick={handleRequestAccess}
               disabled={!midiSupport.available || accessState === "requesting"}
             >
-              {accessState === "requesting" ? "Requesting access..." : requestButtonLabel}
+              {accessState === "requesting" ? t("Requesting access...") : requestButtonLabel}
             </button>
             <button className="secondary-button" type="button" onClick={handleResetSession}>
-              Reset session
+              {t("Reset session")}
             </button>
           </div>
         </div>
         <div className="panel status-card">
-          <h2>Browser readiness</h2>
+          <h2>{t("Browser readiness")}</h2>
           <p className={midiSupport.available ? "status ok" : "status warn"}>
-            {midiSupport.summary}
+            {t(midiSupport.summary)}
           </p>
-          <p>{midiSupport.detail}</p>
+          <p>{t(midiSupport.detail)}</p>
           <p className="hint">
-            Primary validation target: desktop Chrome over HTTPS. This screen remains useful
-            even when no keyboard is connected.
+            {t("Primary validation target: desktop Chrome over HTTPS. This screen remains useful even when no keyboard is connected.")}
           </p>
         </div>
       </section>
@@ -227,12 +226,12 @@ export function DiagnosticsScreen() {
         <article className="panel">
           <div className="section-head">
             <div>
-              <span className="eyebrow">Session</span>
-              <h2>Debug state</h2>
+              <span className="eyebrow">{t("Session")}</span>
+              <h2>{t("Debug state")}</h2>
             </div>
             <p className={accessState === "error" ? "status warn" : "status ok"}>
-              {accessState === "idle" && "Permission not requested"}
-              {accessState === "requesting" && "Waiting for permission"}
+              {accessState === "idle" && t("Permission not requested")}
+              {accessState === "requesting" && t("Waiting for permission")}
               {accessState === "granted" && "Access granted"}
               {accessState === "error" && "Request failed"}
             </p>
@@ -240,27 +239,27 @@ export function DiagnosticsScreen() {
 
           <div className="session-grid">
             <div>
-              <span className="meta-label">Session started</span>
+              <span className="meta-label">{t("Session started")}</span>
               <strong>{formatTimestamp(session.startedAt)}</strong>
             </div>
             <div>
-              <span className="meta-label">Last update</span>
+              <span className="meta-label">{t("Last update")}</span>
               <strong>{formatTimestamp(session.lastUpdatedAt)}</strong>
             </div>
             <div>
-              <span className="meta-label">Access requested</span>
+              <span className="meta-label">{t("Access requested")}</span>
               <strong>{formatTimestamp(session.accessRequestedAt)}</strong>
             </div>
             <div>
-              <span className="meta-label">Access granted</span>
+              <span className="meta-label">{t("Access granted")}</span>
               <strong>{formatTimestamp(session.accessGrantedAt)}</strong>
             </div>
             <div>
-              <span className="meta-label">Request count</span>
+              <span className="meta-label">{t("Request count")}</span>
               <strong>{session.requestCount}</strong>
             </div>
             <div>
-              <span className="meta-label">Captured events</span>
+              <span className="meta-label">{t("Captured events")}</span>
               <strong>{session.events.length}</strong>
             </div>
           </div>
@@ -271,18 +270,17 @@ export function DiagnosticsScreen() {
         <article className="panel">
           <div className="section-head">
             <div>
-              <span className="eyebrow">Inputs</span>
-              <h2>Detected MIDI devices</h2>
+              <span className="eyebrow">{t("Inputs")}</span>
+              <h2>{t("Detected MIDI devices")}</h2>
             </div>
-            <p>{session.inputs.length} visible</p>
+            <p>{session.inputs.length} {t("visible")}</p>
           </div>
 
           {session.inputs.length === 0 ? (
             <div className="empty-state">
-              <strong>No MIDI inputs detected</strong>
+              <strong>{t("No MIDI inputs detected")}</strong>
               <p>
-                After permission is granted, compatible devices should appear here automatically.
-                You can keep this page open while connecting a keyboard.
+                {t("After permission is granted, compatible devices should appear here automatically. You can keep this page open while connecting a keyboard.")}
               </p>
             </div>
           ) : (
@@ -307,28 +305,27 @@ export function DiagnosticsScreen() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Events</span>
-            <h2>Recent MIDI traffic</h2>
+            <span className="eyebrow">{t("Events")}</span>
+            <h2>{t("Recent MIDI traffic")}</h2>
           </div>
-          <p>Logging note on, note off, and sustain pedal messages only.</p>
+          <p>{t("Logging note on, note off, and sustain pedal messages only.")}</p>
         </div>
 
         {deferredEvents.length === 0 ? (
           <div className="empty-state">
-            <strong>No matching MIDI events yet</strong>
+            <strong>{t("No matching MIDI events yet")}</strong>
             <p>
-              Press keys or move the sustain pedal after granting access. Unsupported message
-              types are ignored so the log stays focused.
+              {t("Press keys or move the sustain pedal after granting access. Unsupported message types are ignored so the log stays focused.")}
             </p>
           </div>
         ) : (
-          <div className="event-table" role="table" aria-label="Recent MIDI events">
+          <div className="event-table" role="table" aria-label={t("Recent MIDI events")}>
             <div className="event-row event-row-header" role="row">
-              <span role="columnheader">Time</span>
-              <span role="columnheader">Event</span>
-              <span role="columnheader">Details</span>
-              <span role="columnheader">Source</span>
-              <span role="columnheader">Raw</span>
+              <span role="columnheader">{t("Time")}</span>
+              <span role="columnheader">{t("Event")}</span>
+              <span role="columnheader">{t("Details")}</span>
+              <span role="columnheader">{t("Source")}</span>
+              <span role="columnheader">{t("Raw")}</span>
             </div>
             {deferredEvents.map((entry) => (
               <div className="event-row" key={entry.id} role="row">

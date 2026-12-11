@@ -1,3 +1,4 @@
+import { t } from "../locale";
 import { useEffect, useRef, useState } from "react";
 import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 
@@ -66,7 +67,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
       let xml: string;
 
       try {
-        const response = await fetch(scorePath);
+        const response = await fetch(import.meta.env.BASE_URL + scorePath.replace(/^\//, ""));
         if (!response.ok) {
           throw new Error(`Failed to fetch score: ${response.status} ${response.statusText}`);
         }
@@ -245,7 +246,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
             type="button"
             onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(2)))}
             disabled={zoom <= ZOOM_MIN}
-            title="Zoom out"
+            title={t("Zoom out")}
           >−</button>
           <span className="score-zoom-label">{Math.round(zoom * 100)}%</span>
           <button
@@ -253,7 +254,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
             type="button"
             onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(2)))}
             disabled={zoom >= ZOOM_MAX}
-            title="Zoom in"
+            title={t("Zoom in")}
           >+</button>
         </div>
       )}

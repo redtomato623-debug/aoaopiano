@@ -1,3 +1,4 @@
+import { t } from "../locale";
 /**
  * A visual piano keyboard spanning C2–B5.
  * Highlights the next expected note and any currently pressed keys.
@@ -121,7 +122,7 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
         width={totalWidth}
         height={svgHeight}
         className="piano-keyboard-svg"
-        aria-label="Piano keyboard"
+        aria-label={t("Piano keyboard")}
       >
         <defs>
           <linearGradient id="black-key-grad" x1="0" y1="0" x2="0" y2="1">

@@ -7,6 +7,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(currentDir, "../..");
 
 export default defineConfig({
+  base: "./",
   plugins: [react()],
   resolve: {
     alias: {

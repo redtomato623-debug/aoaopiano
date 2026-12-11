@@ -1,3 +1,5 @@
+import courseTranslations from "./course-zh.json";
+import { t, chinese, switchLanguage } from "./locale";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogCourse, CatalogExercise, GeneratedCatalog } from "@pianio/content-schema";
 import { getBestStars, getCompletedCount, getCompletedSlugs, getPracticeStreak, isExerciseComplete, recordPracticeDay, exportProgress, importProgress, resetProgress } from "./progress";
@@ -22,6 +24,8 @@ import {
   ExternalLink,
   Keyboard,
 } from "lucide-react";
+
+const courseText = (value: string) => (courseTranslations as Record<string, string>)[value] ?? value;
 
 const ExercisePracticePanelLazy = lazy(() =>
   import("./components/ExercisePracticePanel").then((m) => ({ default: m.ExercisePracticePanel }))
@@ -243,11 +247,11 @@ function getExerciseHref(courseId: string, exerciseSlug: string) {
 }
 
 function formatHands(value: CatalogExercise["hands"]) {
-  return value === "together" ? "Hands together" : `${capitalize(value)} hand`;
+  return value === "together" ? t("Hands together") : chinese ? (value === "left" ? "左手" : "右手") : `${capitalize(value)} hand`;
 }
 
 function formatClef(value: CatalogExercise["clef"]) {
-  return value === "G" ? "Treble clef" : "Bass clef";
+  return value === "G" ? t("Treble clef") : t("Bass clef");
 }
 
 function formatSourceKind(value: CatalogExercise["sourceKind"]) {
@@ -441,13 +445,13 @@ function ShelfGrid({ courses, title, category }: { courses: CatalogCourse[]; tit
     return max;
   }), 0);
   const colHeaders = ["A", "B", "C", "D", "E"].slice(0, maxCols);
-  const COL_HINTS: Record<string, string> = { A: "Foundations", B: "Building Blocks", C: "Combined Skills", D: "Applied Practice", E: "Mastery" };
+  const COL_HINTS: Record<string, string> = { A: t("Foundations"), B: t("Building Blocks"), C: t("Combined Skills"), D: t("Applied Practice"), E: t("Mastery") };
 
   return (
     <section className={`shelf-section panel shelf-${category}`}>
       <div className="shelf-header">
         <div>
-          <h3 className="shelf-title" title={category === "method" ? "Structured piano curriculum from beginner to advanced" : "Technical exercises for building finger strength and accuracy"}>{title}</h3>
+          <h3 className="shelf-title" title={category === "method" ? t("Structured piano curriculum from beginner to advanced") : t("Technical exercises for building finger strength and accuracy")}>{title}</h3>
           <span className="shelf-stats">{totalDone > 0 ? `${totalDone}/${totalExercises} exercises \u00b7 ${pctOverall}%` : `${totalExercises} exercises`}</span>
         </div>
         <div className="shelf-header-bar">
@@ -537,7 +541,7 @@ function SongCards({ courses }: { courses: CatalogCourse[] }) {
     <section className="shelf-section panel shelf-songs">
       <div className="shelf-header">
         <div>
-          <h3 className="shelf-title" title="Complete songs to practice your skills">Songs</h3>
+          <h3 className="shelf-title" title={t("Complete songs to practice your skills")}>{t("Songs")}</h3>
           <span className="shelf-stats">
             {(() => { const d = sorted.reduce((t, c) => t + getCompletedCount(c.id), 0); const tot = sorted.reduce((t, c) => t + c.exerciseCount, 0); return d > 0 ? `${d}/${tot} exercises` : `${tot} exercises`; })()}
           </span>
@@ -562,7 +566,7 @@ function SongCards({ courses }: { courses: CatalogCourse[] }) {
                 {course.level <= 2 ? <Music size={28} /> : course.level <= 4 ? <Music2 size={28} /> : <Music4 size={28} />}
               </span>
               <h4 className="song-card-title">{course.title.replace(/^Songs:\s*/, "")}</h4>
-              <span className="song-card-level">Level {course.level}</span>
+              <span className="song-card-level">{t("Level")} {course.level}</span>
               <span className="song-card-fraction">{done > 0 ? `${done}/${course.exerciseCount}` : `${course.exerciseCount} exercises`}</span>
               <div className="shelf-cell-bar song-card-bar">
                 <div className="shelf-cell-bar-fill" style={{ width: `${pct}%` }} />
@@ -635,8 +639,8 @@ function CatalogScreen({ catalog, progressVersion }: { catalog: GeneratedCatalog
   return (
     <div className="screen-stack">
       <div className="catalog-triptych">
-        {methodCourses.length > 0 && <ShelfGrid courses={methodCourses} title="Method" category="method" />}
-        {techniqueCourses.length > 0 && <ShelfGrid courses={techniqueCourses} title="Technique" category="technique" />}
+        {methodCourses.length > 0 && <ShelfGrid courses={methodCourses} title={t("Method")} category="method" />}
+        {techniqueCourses.length > 0 && <ShelfGrid courses={techniqueCourses} title={t("Technique")} category="technique" />}
         {songCourses.length > 0 && <SongCards courses={songCourses} />}
       </div>
     </div>
@@ -657,18 +661,18 @@ function CourseScreen({ course, progressVersion }: { course: CatalogCourse; prog
             className="action-link primary"
             href={getExerciseHref(course.id, course.exercises[0].slug)}
           >
-            Open first exercise
+            {t("Open first exercise")}
           </a>
         </div>
         <p className="lead">{course.summary}</p>
         <div className="course-meta-line">
-          <span>Level <strong>{course.level}</strong></span>
+          <span>{t("Level")} <strong>{course.level}</strong></span>
           <span className="course-meta-dot" />
-          <span><strong>{course.exerciseCount}</strong> exercises</span>
+          <span><strong>{course.exerciseCount}</strong> {t("exercises")}</span>
           {completedSlugs.size > 0 && (
             <>
               <span className="course-meta-dot" />
-              <span><strong>{completedSlugs.size}</strong>/{course.exerciseCount} completed</span>
+              <span><strong>{completedSlugs.size}</strong>/{course.exerciseCount} {t("completed")}</span>
             </>
           )}
         </div>
@@ -681,7 +685,7 @@ function CourseScreen({ course, progressVersion }: { course: CatalogCourse; prog
               />
             </div>
             <span className="course-progress-label">
-              {Math.round((completedSlugs.size / course.exerciseCount) * 100)}% complete
+              {Math.round((completedSlugs.size / course.exerciseCount) * 100)}{t("% complete")}
             </span>
           </>
         )}
@@ -690,8 +694,8 @@ function CourseScreen({ course, progressVersion }: { course: CatalogCourse; prog
       <section className="panel surface-card">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Exercises</span>
-            <h3>{course.exerciseCount} exercises</h3>
+            <span className="eyebrow">{t("Exercises")}</span>
+            <h3>{course.exerciseCount} {t("exercises")}</h3>
           </div>
         </div>
         <div className="exercise-table" role="list">
@@ -789,7 +793,7 @@ function ExerciseScreen({
                 <span className="pager-link disabled"><ChevronRight size={16} /></span>
               )}
               {!outlineOpen && (
-                <button className="panel-toggle-btn expand" onClick={() => setOutlineOpen(true)} title="Show outline" aria-label="Show outline"><Menu size={16} /></button>
+                <button className="panel-toggle-btn expand" onClick={() => setOutlineOpen(true)} title={t("Show outline")} aria-label={t("Show outline")}><Menu size={16} /></button>
               )}
             </div>
           </div>
@@ -801,16 +805,16 @@ function ExerciseScreen({
             <span className="chip">{formatHands(exercise.hands)}</span>
             <span className="chip">{formatClef(exercise.clef)}</span>
             {exercise.category ? <span className="chip">{formatCategory(exercise.category)}</span> : null}
-            <span className="chip">{exercise.tempoBpm} bpm</span>
+            <span className="chip">{exercise.tempoBpm} {t("bpm")}</span>
             <span className="chip">{formatTimeSignature(exercise.timeSignature)}</span>
             <span className="kbd-hints">
-              <kbd>R</kbd> reset
-              <kbd><ArrowLeft size={10} /></kbd><kbd><ArrowRight size={10} /></kbd> navigate
+              <kbd>R</kbd> {t("reset")}
+              <kbd><ArrowLeft size={10} /></kbd><kbd><ArrowRight size={10} /></kbd> {t("navigate")}
             </span>
           </div>
         </div>
 
-        <Suspense fallback={<div className="score-loading">Loading score...</div>}>
+        <Suspense fallback={<div className="score-loading">{t("Loading score...")}</div>}>
           <ExercisePracticePanelLazy
             exercise={exercise}
             courseId={course.id}
@@ -825,14 +829,14 @@ function ExerciseScreen({
       {outlineOpen && <aside className="outline-panel panel">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Course Outline</span>
+            <span className="eyebrow">{t("Course Outline")}</span>
             <h3>{course.title}</h3>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <a className="plain-link" href={getCourseHref(course.id)}>
-              View course
+              {t("View course")}
             </a>
-            <button className="panel-toggle-btn" onClick={() => setOutlineOpen(false)} title="Collapse outline" aria-label="Collapse outline"><X size={14} /></button>
+            <button className="panel-toggle-btn" onClick={() => setOutlineOpen(false)} title={t("Collapse outline")} aria-label={t("Collapse outline")}><X size={14} /></button>
           </div>
         </div>
 
@@ -1010,28 +1014,28 @@ function ProgressScreen({ catalog, progressVersion, onImport }: { catalog: Gener
       {totalCompleted === 0 ? (
         <div className="progress-empty-state">
           <PianioMascot height={80} />
-          <h3>Start your journey</h3>
-          <p>Complete your first exercise to begin tracking progress. Every note counts toward your first star.</p>
-          <a className="action-link primary" href={firstExerciseHref}>Start practicing</a>
+          <h3>{t("Start your journey")}</h3>
+          <p>{t("Complete your first exercise to begin tracking progress. Every note counts toward your first star.")}</p>
+          <a className="action-link primary" href={firstExerciseHref}>{t("Start practicing")}</a>
         </div>
       ) : (
       <section className="progress-header">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Your Progress</span>
-            <h2>Practice Summary</h2>
+            <span className="eyebrow">{t("Your Progress")}</span>
+            <h2>{t("Practice Summary")}</h2>
           </div>
           <div className="progress-actions">
-            <a className="action-link primary" href={resumeTarget.href}>Continue practice</a>
-            <button className="action-link secondary" type="button" onClick={exportProgress}>Export</button>
-            <button className="action-link secondary" type="button" onClick={handleImport}>Import</button>
+            <a className="action-link primary" href={resumeTarget.href}>{t("Continue practice")}</a>
+            <button className="action-link secondary" type="button" onClick={exportProgress}>{t("Export")}</button>
+            <button className="action-link secondary" type="button" onClick={handleImport}>{t("Import")}</button>
             <button
               className={`action-link secondary${confirmReset ? " danger" : ""}`}
               type="button"
               onClick={handleReset}
               onBlur={() => setConfirmReset(false)}
             >
-              {confirmReset ? "Confirm reset?" : "Reset"}
+              {confirmReset ? t("Confirm reset?") : t("Reset")}
             </button>
           </div>
         </div>
@@ -1044,18 +1048,18 @@ function ProgressScreen({ catalog, progressVersion, onImport }: { catalog: Gener
           <div className="journey-stats">
             <span className="journey-stat">
               <strong>{pctOverall > 0 ? `${pctOverall}%` : totalCompleted}</strong>
-              {" "}{pctOverall > 0 ? "complete" : `of ${totalExercises} complete`}
+              {" "}{pctOverall > 0 ? t("complete") : `of ${totalExercises} complete`}
             </span>
             {total3 > 0 && (
               <>
                 <span className="journey-dot" />
-                <span className="journey-stat"><strong>{total3}</strong> perfect</span>
+                <span className="journey-stat"><strong>{total3}</strong> {t("perfect")}</span>
               </>
             )}
             {streak > 0 && (
               <>
                 <span className="journey-dot" />
-                <span className="journey-stat"><strong>{streak}</strong> day streak</span>
+                <span className="journey-stat"><strong>{streak}</strong> {t("day streak")}</span>
               </>
             )}
           </div>
@@ -1065,8 +1069,8 @@ function ProgressScreen({ catalog, progressVersion, onImport }: { catalog: Gener
 
       <div className="section-head">
         <div>
-          <span className="eyebrow">Your Courses</span>
-          <h2>Progress by Category</h2>
+          <span className="eyebrow">{t("Your Courses")}</span>
+          <h2>{t("Progress by Category")}</h2>
         </div>
       </div>
 
@@ -1077,8 +1081,8 @@ function ProgressScreen({ catalog, progressVersion, onImport }: { catalog: Gener
           const songCourses = groups.find(g => g.label === "Songs")?.courses ?? [];
           return (
             <>
-              {methodCourses.length > 0 && <ShelfGrid courses={methodCourses} title="Method" category="method" />}
-              {techniqueCourses.length > 0 && <ShelfGrid courses={techniqueCourses} title="Technique" category="technique" />}
+              {methodCourses.length > 0 && <ShelfGrid courses={methodCourses} title={t("Method")} category="method" />}
+              {techniqueCourses.length > 0 && <ShelfGrid courses={techniqueCourses} title={t("Technique")} category="technique" />}
               {songCourses.length > 0 && <SongCards courses={songCourses} />}
             </>
           );
@@ -1097,11 +1101,11 @@ function EmptyScreen({
 }) {
   return (
     <section className="panel empty-panel">
-      <span className="eyebrow">Unavailable</span>
+      <span className="eyebrow">{t("Unavailable")}</span>
       <h2>{title}</h2>
       <p>{description}</p>
       <a className="action-link primary" href={getCatalogHref()}>
-        Return to catalog
+        {t("Return to catalog")}
       </a>
     </section>
   );
@@ -1119,8 +1123,8 @@ function ScrollToTop() {
     <button
       className="scroll-to-top"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      title="Back to top"
-      aria-label="Back to top"
+      title={t("Back to top")}
+      aria-label={t("Back to top")}
     >
       <ChevronLeft size={18} style={{ transform: 'rotate(90deg)' }} />
     </button>
@@ -1136,26 +1140,27 @@ function TopNav({ midi, darkMode, setDarkMode, route }: {
   return (
     <header className="top-nav">
       <a className="top-nav-logo" href={getCatalogHref()}>
-        <img src="/pianio.svg" alt="" className="top-nav-logo-icon" width={24} height={24} />
-        Pianio
+        <img src={import.meta.env.BASE_URL + "pianio.svg"} alt="" className="top-nav-logo-icon" width={24} height={24} />
+        {t("aoaopiano")}
       </a>
       <nav className="top-nav-links">
-        <a className={route.screen === "catalog" ? "active" : undefined} href={getCatalogHref()}>Courses</a>
-        <a className={route.screen === "progress" ? "active" : undefined} href={getProgressHref()}>Progress</a>
+        <a className={route.screen === "catalog" ? "active" : undefined} href={getCatalogHref()}>{t("Courses")}</a>
+        <a className={route.screen === "progress" ? "active" : undefined} href={getProgressHref()}>{t("Progress")}</a>
       </nav>
       <div className="top-nav-right">
+        <button type="button" onClick={switchLanguage}>{chinese ? t("English") : "简体中文"}</button>
         <span className={midi.available ? "midi-indicator ok" : "midi-indicator warn"}>
           <span className="midi-dot" />
-          {midi.summary}
+          {t(midi.summary)}
         </span>
-        <a className="top-nav-settings" href="#/diagnostics" title="MIDI Diagnostics" aria-label="MIDI diagnostics">
+        <a className="top-nav-settings" href="#/diagnostics" title={t("MIDI Diagnostics")} aria-label={t("MIDI diagnostics")}>
           <Settings size={16} />
         </a>
         <button
           className="theme-toggle-btn"
           onClick={() => setDarkMode((v) => !v)}
-          title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-          aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+          title={darkMode ? t("Switch to light mode") : t("Switch to dark mode")}
+          aria-label={darkMode ? t("Switch to light mode") : t("Switch to dark mode")}
         >
           {darkMode ? <Sun size={16} /> : <Moon size={16} />}
         </button>
@@ -1207,7 +1212,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
-    fetch("/generated/catalog.json")
+    fetch(import.meta.env.BASE_URL + "generated/catalog.json")
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`Catalog request failed with ${response.status}`);
@@ -1217,10 +1222,17 @@ export default function App() {
       })
       .then((data) => {
         if (active) {
-          data.courses = data.courses.filter((c) => {
-            const m = c.id.match(/^(method|technique)-level-\d+$/);
-            return !m;
-          });
+          if (chinese) {
+            for (const course of data.courses) {
+              course.title = courseText(course.title);
+              course.summary = courseText(course.summary);
+              for (const exercise of course.exercises) {
+                exercise.title = courseText(exercise.title);
+                exercise.summary = courseText(exercise.summary);
+                exercise.goal = courseText(exercise.goal);
+              }
+            }
+          }
           setCatalog(data);
         }
       })
@@ -1269,7 +1281,7 @@ export default function App() {
       : null;
 
   useEffect(() => {
-    const base = "Pianio";
+    const base = "aoaopiano";
     if (route.screen === "progress") {
       document.title = `My Progress | ${base}`;
     } else if (route.screen === "diagnostics") {
@@ -1291,8 +1303,8 @@ export default function App() {
   if (error) {
     content = (
       <section className="panel empty-panel">
-        <span className="eyebrow">Catalog Error</span>
-        <h2>Unable to load generated content</h2>
+        <span className="eyebrow">{t("Catalog Error")}</span>
+        <h2>{t("Unable to load generated content")}</h2>
         <p>{error}</p>
       </section>
     );
@@ -1313,15 +1325,15 @@ export default function App() {
     content = (
       <section className="panel empty-panel notfound-panel">
         <h2 className="notfound-title">404</h2>
-        <p>This page doesn't exist</p>
-        <a className="action-link primary" href={getCatalogHref()}>Back to courses</a>
+        <p>{t("This page doesn't exist")}</p>
+        <a className="action-link primary" href={getCatalogHref()}>{t("Back to courses")}</a>
       </section>
     );
   } else if (!selectedCourse) {
     content = (
       <EmptyScreen
-        title="Course not found"
-        description="The selected course route does not exist in the generated catalog."
+        title={t("Course not found")}
+        description={t("The selected course route does not exist in the generated catalog.")}
       />
     );
   } else if (route.screen === "course") {
@@ -1329,8 +1341,8 @@ export default function App() {
   } else if (!selectedExercise) {
     content = (
       <EmptyScreen
-        title="Exercise not found"
-        description="The selected exercise route does not exist in this course."
+        title={t("Exercise not found")}
+        description={t("The selected exercise route does not exist in this course.")}
       />
     );
   } else {
@@ -1346,36 +1358,36 @@ export default function App() {
 
   return (
     <>
-    <a href="#main-content" className="skip-link">Skip to content</a>
+    <a href="#main-content" className="skip-link">{t("Skip to content")}</a>
     <TopNav midi={midi} darkMode={darkMode} setDarkMode={setDarkMode} route={route} />
     {route.screen === "catalog" && (
       <header className="hero-panel">
         <div className="hero-inner">
           <div className="hero-copy">
-            <h1>Pianio</h1>
-            <p className="hero-tagline">Free piano lessons that listen. Connect a MIDI keyboard, sight-read real scores, and get graded in real time.</p>
-            <p className="hero-stat-line">{catalog?.courses.length ?? '…'} courses &middot; {catalog?.courses.reduce((t, c) => t + c.exerciseCount, 0) ?? '…'} exercises &middot; Open source</p>
+            <h1>{t("aoaopiano")}</h1>
+            <p className="hero-tagline">{t("Free piano lessons that listen. Connect a MIDI keyboard, sight-read real scores, and get graded in real time.")}</p>
+            <p className="hero-stat-line">{catalog?.courses.length ?? '…'} {t("courses ·")} {catalog?.courses.reduce((t, c) => t + c.exerciseCount, 0) ?? '…'} {t("exercises · Open source")}</p>
             <a className="action-link primary hero-cta" href={resumeTarget?.href ?? getCatalogHref()}>
-              {hasProgress ? "Continue" : "Start learning"}
+              {hasProgress ? t("Continue") : t("Start learning")}
             </a>
             {hasProgress && resumeTarget && (
-              <p className="hero-resume-hint">Next up: {resumeTarget.label}</p>
+              <p className="hero-resume-hint">{t("Next up:")} {resumeTarget.label}</p>
             )}
-              <div className="hero-steps" aria-label="How it works">
+              <div className="hero-steps" aria-label={t("How it works")}>
                 <div className="hero-step">
                   <Keyboard size={24} />
-                  <h3>Connect</h3>
-                  <p>Plug in any MIDI keyboard</p>
+                  <h3>{t("Connect")}</h3>
+                  <p>{t("Plug in any MIDI keyboard")}</p>
                 </div>
                 <div className="hero-step">
                   <Music size={24} />
-                  <h3>Play</h3>
-                  <p>Follow real sheet music in real time</p>
+                  <h3>{t("Play")}</h3>
+                  <p>{t("Follow real sheet music in real time")}</p>
                 </div>
                 <div className="hero-step">
                   <Check size={24} />
-                  <h3>Learn</h3>
-                  <p>Get graded and track your progress</p>
+                  <h3>{t("Learn")}</h3>
+                  <p>{t("Get graded and track your progress")}</p>
                 </div>
               </div>
           </div>
@@ -1393,20 +1405,20 @@ export default function App() {
             <section className="panel sidebar-panel">
               <div className="section-head">
                 <div>
-                  <span className="eyebrow">Navigation</span>
-                  <h2>Courses</h2>
+                  <span className="eyebrow">{t("Navigation")}</span>
+                  <h2>{t("Courses")}</h2>
                 </div>
                 <div className="sidebar-nav-actions">
-                  <button className="panel-toggle-btn" onClick={() => setSidebarOpen(false)} title="Collapse sidebar" aria-label="Collapse sidebar"><X size={14} /></button>
-                  <a className="plain-link" href={getCatalogHref()}>All courses</a>
-                  <a className="plain-link" href={getProgressHref()}>Progress</a>
+                  <button className="panel-toggle-btn" onClick={() => setSidebarOpen(false)} title={t("Collapse sidebar")} aria-label={t("Collapse sidebar")}><X size={14} /></button>
+                  <a className="plain-link" href={getCatalogHref()}>{t("All courses")}</a>
+                  <a className="plain-link" href={getProgressHref()}>{t("Progress")}</a>
                 </div>
               </div>
 
               {!catalog ? (
-                <p className="support-copy">Course list appears after the generated catalog loads.</p>
+                <p className="support-copy">{t("Course list appears after the generated catalog loads.")}</p>
               ) : (
-                <nav className="course-nav sidebar-shelves" aria-label="Course catalog">
+                <nav className="course-nav sidebar-shelves" aria-label={t("Course catalog")}>
                   {(() => {
                     const groups = groupCourses(catalog.courses);
                     const methodCourses = groups.find(g => g.label === "Method")?.courses ?? [];
@@ -1414,9 +1426,9 @@ export default function App() {
                     const songCourses = groups.find(g => g.label === "Songs")?.courses ?? [];
                     return (
                       <>
-                        {methodCourses.length > 0 && <SidebarShelf courses={methodCourses} title="Method" activeCourseId={activeCourseId} />}
-                        {techniqueCourses.length > 0 && <SidebarShelf courses={techniqueCourses} title="Technique" activeCourseId={activeCourseId} />}
-                        {songCourses.length > 0 && <SidebarShelf courses={songCourses} title="Songs" activeCourseId={activeCourseId} />}
+                        {methodCourses.length > 0 && <SidebarShelf courses={methodCourses} title={t("Method")} activeCourseId={activeCourseId} />}
+                        {techniqueCourses.length > 0 && <SidebarShelf courses={techniqueCourses} title={t("Technique")} activeCourseId={activeCourseId} />}
+                        {songCourses.length > 0 && <SidebarShelf courses={songCourses} title={t("Songs")} activeCourseId={activeCourseId} />}
                       </>
                     );
                   })()}
@@ -1428,11 +1440,11 @@ export default function App() {
 
         <section className="browser-main">
           {route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "catalog" && (
-          <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <nav className="breadcrumbs" aria-label={t("Breadcrumb")}>
             {!sidebarOpen && (
-              <button className="panel-toggle-btn expand" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar"><Menu size={16} /></button>
+              <button className="panel-toggle-btn expand" onClick={() => setSidebarOpen(true)} title={t("Show sidebar")} aria-label={t("Show sidebar")}><Menu size={16} /></button>
             )}
-            <a href={getCatalogHref()}>Courses</a>
+            <a href={getCatalogHref()}>{t("Courses")}</a>
             {selectedCourse ? (
               <>
                 <span>/</span>
@@ -1456,13 +1468,13 @@ export default function App() {
     <footer className="site-footer">
       <div className="footer-brand">
         <PianioMascot height={32} />
-        <span className="site-footer-brand">Pianio</span>
+        <span className="site-footer-brand">{t("aoaopiano")}</span>
       </div>
-      <div className="footer-tagline">Free, open-source piano lessons that listen.</div>
+      <div className="footer-tagline">{t("Free, open-source piano lessons that listen.")}</div>
       <div className="site-footer-links">
-        <a href="https://github.com/ismaelponce/pianio" target="_blank" rel="noreferrer"><Github size={14} /> GitHub</a>
-        <a href="https://github.com/ismaelponce/pianio/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
-        <span className="footer-midi-badge"><Keyboard size={12} /> MIDI</span>
+        <a href="https://github.com/ismaelponce/pianio" target="_blank" rel="noreferrer"><Github size={14} /> {t("GitHub")}</a>
+        <a href="https://github.com/ismaelponce/pianio/blob/main/LICENSE" target="_blank" rel="noreferrer">{t("MIT License")}</a>
+        <span className="footer-midi-badge"><Keyboard size={12} /> {t("MIDI")}</span>
       </div>
     </footer>
     </>

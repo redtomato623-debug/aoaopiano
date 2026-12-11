@@ -1,3 +1,4 @@
+import { t } from "../locale";
 import { useEffect, useState } from "react";
 import type { GeneratedCatalog } from "@pianio/content-schema";
 import { describeMidiSupport } from "@pianio/midi-web";
@@ -20,7 +21,7 @@ export function HomeScreen() {
   useEffect(() => {
     let active = true;
 
-    fetch("/generated/catalog.json")
+    fetch(import.meta.env.BASE_URL + "generated/catalog.json")
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`Catalog request failed with ${response.status}`);
@@ -48,41 +49,40 @@ export function HomeScreen() {
     <div className="screen-stack">
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">Open piano learning, built for the browser</span>
-          <h1>Pianio</h1>
+          <span className="eyebrow">{t("Open piano learning, built for the browser")}</span>
+          <h1>{t("aoaopiano")}</h1>
           <p>
-            A web-first piano learning platform focused on method and technique, deployable
-            as a static app and designed to scale into community-authored open content.
+            {t("A web-first piano learning platform focused on method and technique, deployable as a static app and designed to scale into community-authored open content.")}
           </p>
           <div className="button-row">
             <a className="action-button" href="#/diagnostics">
-              Open MIDI diagnostics
+              {t("Open MIDI diagnostics")}
             </a>
           </div>
         </div>
         <div className="panel status-card">
-          <h2>Browser MIDI</h2>
-          <p className={midi.available ? "status ok" : "status warn"}>{midi.summary}</p>
-          <p>{midi.detail}</p>
+          <h2>{t("Browser MIDI")}</h2>
+          <p className={midi.available ? "status ok" : "status warn"}>{t(midi.summary)}</p>
+          <p>{t(midi.detail)}</p>
           <p className="hint">
-            Phase 1 support target: desktop Chrome over HTTPS for real-device testing.
+            {t("Phase 1 support target: desktop Chrome over HTTPS for real-device testing.")}
           </p>
         </div>
       </section>
 
       <section className="grid">
         <article className="panel">
-          <h2>Project shape</h2>
+          <h2>{t("Project shape")}</h2>
           <ul>
-            <li>Static Vite SPA suitable for Firebase Hosting</li>
-            <li>Generated course catalog plus MusicXML score assets</li>
-            <li>Original starter content to avoid licensing ambiguity</li>
-            <li>Packages reserved for MIDI, notation, and assessment logic</li>
+            <li>{t("Static Vite SPA suitable for Firebase Hosting")}</li>
+            <li>{t("Generated course catalog plus MusicXML score assets")}</li>
+            <li>{t("Original starter content to avoid licensing ambiguity")}</li>
+            <li>{t("Packages reserved for MIDI, notation, and assessment logic")}</li>
           </ul>
         </article>
 
         <article className="panel">
-          <h2>Parallel threads</h2>
+          <h2>{t("Parallel threads")}</h2>
           <ul>
             {workstreams.map((stream) => (
               <li key={stream}>{stream}</li>
@@ -94,14 +94,14 @@ export function HomeScreen() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Starter curriculum</span>
-            <h2>Generated course catalog</h2>
+            <span className="eyebrow">{t("Starter curriculum")}</span>
+            <h2>{t("Generated course catalog")}</h2>
           </div>
           {catalog ? <p>{catalog.generatedAt}</p> : null}
         </div>
 
         {error ? <p className="status warn">{error}</p> : null}
-        {!catalog && !error ? <p>Loading generated content...</p> : null}
+        {!catalog && !error ? <p>{t("Loading generated content...")}</p> : null}
 
         {catalog ? (
           <div className="course-list">
@@ -112,11 +112,11 @@ export function HomeScreen() {
                     <h3>{course.title}</h3>
                     <p>{course.summary}</p>
                   </div>
-                  <span className="pill">{course.exerciseCount} exercises</span>
+                  <span className="pill">{course.exerciseCount} {t("exercises")}</span>
                 </div>
 
                 <div className="course-meta">
-                  <span>Level {course.level}</span>
+                  <span>{t("Level")} {course.level}</span>
                   <span>{course.sourcePolicy.replaceAll("_", " ")}</span>
                 </div>
 
@@ -128,10 +128,10 @@ export function HomeScreen() {
                         <p>{exercise.goal}</p>
                       </div>
                       <div className="exercise-meta">
-                        <span>{exercise.hands} hand</span>
-                        <span>{exercise.tempoBpm} bpm</span>
+                        <span>{exercise.hands} {t("hand")}</span>
+                        <span>{exercise.tempoBpm} {t("bpm")}</span>
                         <a href={exercise.scorePath} target="_blank" rel="noreferrer">
-                          MusicXML
+                          {t("MusicXML")}
                         </a>
                       </div>
                     </li>
