@@ -74,10 +74,10 @@ function formatEventSummary(event: ParsedMidiEvent): string {
 
 function formatEventDetail(event: ParsedMidiEvent): string {
   if (event.type === "sustain") {
-    return `Channel ${event.channel} | value ${event.value}`;
+    return `${t("Channel")} ${event.channel} | ${t("value")} ${event.value}`;
   }
 
-  return `Channel ${event.channel} | velocity ${event.velocity}`;
+  return `${t("Channel")} ${event.channel} | ${t("velocity")} ${event.velocity}`;
 }
 
 export function DiagnosticsScreen() {
@@ -232,8 +232,8 @@ export function DiagnosticsScreen() {
             <p className={accessState === "error" ? "status warn" : "status ok"}>
               {accessState === "idle" && t("Permission not requested")}
               {accessState === "requesting" && t("Waiting for permission")}
-              {accessState === "granted" && "Access granted"}
-              {accessState === "error" && "Request failed"}
+              {accessState === "granted" && t("Access granted")}
+              {accessState === "error" && t("Request failed")}
             </p>
           </div>
 
@@ -288,12 +288,12 @@ export function DiagnosticsScreen() {
               {session.inputs.map((input) => (
                 <li className="input-card" key={input.id}>
                   <div>
-                    <strong>{input.name ?? "Unnamed input"}</strong>
-                    <p>{input.manufacturer ?? "Unknown manufacturer"}</p>
+                    <strong>{input.name ?? t("Unnamed input")}</strong>
+                    <p>{input.manufacturer ?? t("Unknown manufacturer")}</p>
                   </div>
                   <div className="input-meta">
-                    <span className="pill">{input.state}</span>
-                    <span className="pill muted">{input.connection}</span>
+                    <span className="pill">{t(input.state)}</span>
+                    <span className="pill muted">{t(input.connection)}</span>
                   </div>
                 </li>
               ))}
@@ -335,7 +335,7 @@ export function DiagnosticsScreen() {
                 </span>
                 <span role="cell">{formatEventDetail(entry.event)}</span>
                 <span role="cell">
-                  {entry.event.source.name ?? "Unknown input"}
+                  {entry.event.source.name ?? t("Unknown input")}
                   {entry.event.source.manufacturer ? ` (${entry.event.source.manufacturer})` : ""}
                 </span>
                 <code className="mono" role="cell">

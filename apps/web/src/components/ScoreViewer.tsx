@@ -75,7 +75,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
       } catch (err) {
         if (!cancelled) {
           setLoadState("error");
-          setErrorMessage(err instanceof Error ? err.message : "Failed to load score");
+          setErrorMessage(err instanceof Error ? err.message : t("Failed to load score"));
         }
         return;
       }
@@ -141,7 +141,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
       } catch (err) {
         if (!cancelled) {
           setLoadState("error");
-          setErrorMessage(err instanceof Error ? err.message : "Failed to render score");
+          setErrorMessage(err instanceof Error ? err.message : t("Failed to render score"));
         }
       }
     };
@@ -237,7 +237,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
         <div className="score-skeleton" />
       )}
       {loadState === "error" && (
-        <div className="score-placeholder">{errorMessage ?? "Failed to load score"}</div>
+        <div className="score-placeholder">{errorMessage ?? t("Failed to load score")}</div>
       )}
       {loadState === "ready" && (
         <div className="score-zoom-controls">

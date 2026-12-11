@@ -259,7 +259,7 @@ function formatSourceKind(value: CatalogExercise["sourceKind"]) {
 }
 
 function formatCategory(value: string) {
-  return value.split("-").map(capitalize).join(" ");
+  return t(value.split("-").map(capitalize).join(" "));
 }
 
 function formatTimeSignature([top, bottom]: CatalogExercise["timeSignature"]) {
@@ -404,7 +404,7 @@ function ShelfCellTile({ cell, cellIndex = 0, level = 1 }: { cell: ShelfCell; ce
     <a
       className={`shelf-cell shelf-${status} shelf-tier-${levelTier}`}
       href={getCourseHref(cell.course.id)}
-      title={`${cell.course.title}\n${cell.done}/${cell.total} exercises`}
+      title={`${cell.course.title}\n${cell.done}/${cell.total} ${t("exercises")}`}
       style={{ '--fill-pct': status === "progress" ? Math.round(pct * 100) + '%' : undefined, '--cell-idx': cellIndex } as React.CSSProperties}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -452,7 +452,7 @@ function ShelfGrid({ courses, title, category }: { courses: CatalogCourse[]; tit
       <div className="shelf-header">
         <div>
           <h3 className="shelf-title" title={category === "method" ? t("Structured piano curriculum from beginner to advanced") : t("Technical exercises for building finger strength and accuracy")}>{title}</h3>
-          <span className="shelf-stats">{totalDone > 0 ? `${totalDone}/${totalExercises} exercises \u00b7 ${pctOverall}%` : `${totalExercises} exercises`}</span>
+          <span className="shelf-stats">{totalDone > 0 ? `${totalDone}/${totalExercises} ${t("exercises")} \u00b7 ${pctOverall}%` : `${totalExercises} ${t("exercises")}`}</span>
         </div>
         <div className="shelf-header-bar">
           <div className="shelf-header-bar-fill" style={{ width: `${pctOverall}%` }} />
@@ -479,7 +479,7 @@ function ShelfGrid({ courses, title, category }: { courses: CatalogCourse[]; tit
                 <a
                   className={`shelf-cell-wide shelf-${status}`}
                   href={getCourseHref(row.parent.id)}
-                  title={`${row.parent.title}\n${done}/${row.parent.exerciseCount} exercises`}
+                  title={`${row.parent.title}\n${done}/${row.parent.exerciseCount} ${t("exercises")}`}
                   style={{ '--cell-idx': rowIdx * maxCols } as React.CSSProperties}
                 >
                   <span className="shelf-row-level">{row.level}</span>
@@ -501,7 +501,7 @@ function ShelfGrid({ courses, title, category }: { courses: CatalogCourse[]; tit
                   <a
                     href={getCourseHref(row.parent.id)}
                     className="shelf-level-link"
-                    title={`${row.parent.title}\n${getCompletedCount(row.parent.id)}/${row.parent.exerciseCount} exercises`}
+                    title={`${row.parent.title}\n${getCompletedCount(row.parent.id)}/${row.parent.exerciseCount} ${t("exercises")}`}
                   >
                     {row.level}
                   </a>
@@ -543,7 +543,7 @@ function SongCards({ courses }: { courses: CatalogCourse[] }) {
         <div>
           <h3 className="shelf-title" title={t("Complete songs to practice your skills")}>{t("Songs")}</h3>
           <span className="shelf-stats">
-            {(() => { const d = sorted.reduce((t, c) => t + getCompletedCount(c.id), 0); const tot = sorted.reduce((t, c) => t + c.exerciseCount, 0); return d > 0 ? `${d}/${tot} exercises` : `${tot} exercises`; })()}
+            {(() => { const d = sorted.reduce((t, c) => t + getCompletedCount(c.id), 0); const tot = sorted.reduce((t, c) => t + c.exerciseCount, 0); return d > 0 ? `${d}/${tot} ${t("exercises")}` : `${tot} ${t("exercises")}`; })()}
           </span>
         </div>
       </div>
@@ -567,7 +567,7 @@ function SongCards({ courses }: { courses: CatalogCourse[] }) {
               </span>
               <h4 className="song-card-title">{course.title.replace(/^Songs:\s*/, "")}</h4>
               <span className="song-card-level">{t("Level")} {course.level}</span>
-              <span className="song-card-fraction">{done > 0 ? `${done}/${course.exerciseCount}` : `${course.exerciseCount} exercises`}</span>
+              <span className="song-card-fraction">{done > 0 ? `${done}/${course.exerciseCount}` : `${course.exerciseCount} ${t("exercises")}`}</span>
               <div className="shelf-cell-bar song-card-bar">
                 <div className="shelf-cell-bar-fill" style={{ width: `${pct}%` }} />
               </div>
@@ -1048,7 +1048,7 @@ function ProgressScreen({ catalog, progressVersion, onImport }: { catalog: Gener
           <div className="journey-stats">
             <span className="journey-stat">
               <strong>{pctOverall > 0 ? `${pctOverall}%` : totalCompleted}</strong>
-              {" "}{pctOverall > 0 ? t("complete") : `of ${totalExercises} complete`}
+              {" "}{pctOverall > 0 ? t("complete") : chinese ? `/ ${totalExercises} 项已完成` : `of ${totalExercises} complete`}
             </span>
             {total3 > 0 && (
               <>
@@ -1238,7 +1238,7 @@ export default function App() {
       })
       .catch((fetchError) => {
         if (active) {
-          setError(fetchError instanceof Error ? fetchError.message : "Unknown error");
+          setError(fetchError instanceof Error ? fetchError.message : t("Unknown error"));
         }
       });
 
@@ -1283,9 +1283,9 @@ export default function App() {
   useEffect(() => {
     const base = "aoaopiano";
     if (route.screen === "progress") {
-      document.title = `My Progress | ${base}`;
+      document.title = `${t("My Progress")} | ${base}`;
     } else if (route.screen === "diagnostics") {
-      document.title = `Diagnostics | ${base}`;
+      document.title = `${t("Diagnostics")} | ${base}`;
     } else if (route.screen === "course" && selectedCourse) {
       document.title = `${selectedCourse.title} | ${base}`;
     } else if (route.screen === "exercise" && selectedExercise && selectedCourse) {

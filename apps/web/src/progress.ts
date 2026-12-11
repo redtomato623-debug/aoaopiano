@@ -1,3 +1,4 @@
+import { chinese, t } from "./locale";
 const STORAGE_KEY = "pianio:completed";
 const STARS_KEY = "pianio:stars";
 
@@ -196,10 +197,10 @@ export function exportProgress(): void {
 
 export function importProgress(json: string): { ok: boolean; message: string } {
   let data: unknown;
-  try { data = JSON.parse(json); } catch { return { ok: false, message: "Invalid JSON file." }; }
+  try { data = JSON.parse(json); } catch { return { ok: false, message: t("Invalid JSON file.") }; }
 
   if (!data || typeof data !== "object" || (data as ProgressExport).version !== 1) {
-    return { ok: false, message: "Unrecognised format — expected a Pianio progress export." };
+    return { ok: false, message: t("Unrecognised format — expected a Pianio progress export.") };
   }
 
   const p = data as ProgressExport;
@@ -207,8 +208,8 @@ export function importProgress(json: string): { ok: boolean; message: string } {
     if (Array.isArray(p.completed)) localStorage.setItem(STORAGE_KEY, JSON.stringify(p.completed));
     if (p.stars && typeof p.stars === "object") localStorage.setItem(STARS_KEY, JSON.stringify(p.stars));
     if (Array.isArray(p.streakDates)) localStorage.setItem(STREAK_KEY, JSON.stringify(p.streakDates));
-    return { ok: true, message: `Imported ${p.completed?.length ?? 0} completed exercises.` };
+    return { ok: true, message: chinese ? `已导入 ${p.completed?.length ?? 0} 项已完成练习。` : `Imported ${p.completed?.length ?? 0} completed exercises.` };
   } catch {
-    return { ok: false, message: "Failed to write to localStorage." };
+    return { ok: false, message: t("Failed to write to localStorage.") };
   }
 }
