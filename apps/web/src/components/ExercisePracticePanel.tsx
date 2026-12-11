@@ -2,7 +2,8 @@ import { chinese, t } from "../locale";
 import React, { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { CatalogExercise } from "@pianio/content-schema";
 import { ScoreViewer } from "./ScoreViewer";
-import { PianoKeyboard } from "./PianoKeyboard";
+import { exerciseFingers } from "../fingering";
+import { PianoKeyboard, solfege, type LabelMode } from "./PianoKeyboard";
 import { markExerciseComplete } from "../progress";
 import confetti from "canvas-confetti";
 import { Check, X as XIcon, Play, ArrowRight, RotateCcw, ChevronDown } from "lucide-react";
@@ -112,7 +113,12 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
 
   const [mode, setMode] = useState<"practice" | "performance">("practice");
   const [sightReading, setSightReading] = useState(false);
-  const [noteLabels, setNoteLabels] = useState(false);
+  const [noteLabels, setNoteLabels] = useState<LabelMode>(() => {
+    const saved = localStorage.getItem("aoaopiano-labels");
+    return saved === "minimal" || saved === "solfege" ? saved : "letters";
+  });
+  const [showFingers, setShowFingers] = useState(() => localStorage.getItem("aoaopiano-fingers") !== "off");
+  const fingers = React.useMemo(() => exerciseFingers(courseId, exercise), [courseId, exercise]);
   const [tempoMultiplier, setTempoMultiplier] = useState<0.25 | 0.5 | 0.75 | 1>(() => {
     const saved = localStorage.getItem("pianio:tempo");
     return (saved === "0.25" || saved === "0.5" || saved === "0.75" || saved === "1")
@@ -501,6 +507,8 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
   };
 
   const nextExpected = getNextPracticeExpectedEvent(session.matcherState);
+  const finger = mode === "practice" && !sightReading && showFingers && nextExpected
+    ? fingers?.[nextExpected.noteNumber] : undefined;
   const summary = summarizePracticeMatcher(session.matcherState);
 
   const practiceComplete =
@@ -558,10 +566,30 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
         >
           {isPreviewing ? <><Play size={13} /> {t("Listening…")}</> : <><Play size={13} /> {t("Preview")}</>}
         </button>
+        <div className="keyboard-settings">
+          {mode === "practice" && fingers && !sightReading && (
+            <button type="button" aria-pressed={showFingers} onClick={() => {
+              localStorage.setItem("aoaopiano-fingers", showFingers ? "off" : "on");
+              setShowFingers(!showFingers);
+            }}>
+              {chinese ? "指法" : "Fingering"} {showFingers ? (chinese ? "开" : "On") : (chinese ? "关" : "Off")}
+            </button>
+          )}
+          <select aria-label={chinese ? "琴键标注" : "Key labels"} value={noteLabels} onChange={event => {
+            const value = event.target.value as LabelMode;
+            localStorage.setItem("aoaopiano-labels", value);
+            setNoteLabels(value);
+          }}>
+            <option value="minimal">{chinese ? "仅标 C" : "C only"}</option>
+            <option value="letters">{chinese ? "音名 C D E" : "Letters C D E"}</option>
+            <option value="solfege">{chinese ? "唱名 Do Re Mi" : "Fixed Do Re Mi"}</option>
+          </select>
+        </div>
       </div>
 
       <ScoreViewer
         scorePath={exercise.scorePath}
+        goal={exercise.goal}
         matchedCount={mode === "practice" ? session.matcherState.nextEventIndex : performCursorIndex}
       />
 
@@ -574,6 +602,7 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
           pressedNotes={pressedNotes}
           wrongNote={wrongNote}
           noteLabels={noteLabels}
+          finger={finger}
         />
         {(() => {
           const hasPedal = exercise.expectedNotes.some(n => n.pedalState === "down" || n.pedalState === "up");
@@ -663,10 +692,13 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
             )}
             {nextExpected && !sightReading ? (
               <span className="next-note-chip">
-                {t("Next:")} <strong>{(nextExpected.noteNumbers ?? [nextExpected.noteNumber]).map(n => formatMidiNote(n)).join(" ")}</strong>
+                {t("Next:")} <strong>{(nextExpected.noteNumbers ?? [nextExpected.noteNumber]).map(n => noteLabels === "solfege" ? solfege(n) : formatMidiNote(n)).join(" ")}</strong>
                 {nextExpected.hand !== "together" && (
                   <span className={`hand-tag hand-tag-${nextExpected.hand}`}>
                     {nextExpected.hand === "left" ? t("LH") : t("RH")}
+                    {finger && (chinese
+                      ? ` ${finger} 指 · ${["", "拇指", "食指", "中指", "无名指", "小指"][finger]}`
+                      : ` · ${finger} ${["", "thumb", "index", "middle", "ring", "little"][finger]}`)}
                   </span>
                 )}
               </span>
@@ -746,14 +778,7 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
               >
                 {t("Sight")}
               </button>
-              <button
-                className={`note-labels-btn${noteLabels ? " active" : ""}`}
-                type="button"
-                onClick={() => setNoteLabels((v) => !v)}
-                title={noteLabels ? t("Hide note names") : t("Show note names on keyboard")}
-              >
-                {t("Names")}
-              </button>
+
               <button
                 className={`auto-loop-btn${autoLoop ? " active" : ""}`}
                 type="button"

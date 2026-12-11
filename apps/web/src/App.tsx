@@ -744,7 +744,7 @@ function ExerciseScreen({
       ? course.exercises[exerciseIndex + 1]
       : null;
 
-  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [outlineOpen, setOutlineOpen] = useState(() => !window.matchMedia("(orientation: landscape) and (max-width: 1440px)").matches);
   const panelResetRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {

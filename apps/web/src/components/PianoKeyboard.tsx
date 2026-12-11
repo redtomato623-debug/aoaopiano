@@ -60,6 +60,12 @@ const { whites, blacks, totalWidth } = buildKeys();
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+export type LabelMode = "minimal" | "letters" | "solfege";
+const syllables = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
+export function solfege(midi: number) {
+  return syllables[midi % 12];
+}
+
 function fullNoteName(midi: number): string {
   const octave = Math.floor(midi / 12) - 1;
   return `${NOTE_NAMES[midi % 12]}${octave}`;
@@ -92,11 +98,11 @@ interface Props {
   pressedNotes?: Set<number>;
   /** MIDI note number of the last wrong note (flashes red) */
   wrongNote?: number | null;
-  /** When true, show note letter on every white key */
-  noteLabels?: boolean;
+  noteLabels: LabelMode;
+  finger?: number;
 }
 
-export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wrongNote, noteLabels }: Props) {
+export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wrongNote, noteLabels, finger }: Props) {
   const isTogether = nextNoteHand === "together";
   const isLeft = nextNoteHand === "left";
   // For "together", split by middle C (60): below = left hand, at/above = right hand
@@ -174,20 +180,20 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
                   fontFamily="inherit"
                   fontWeight="700"
                 >
-                  {fullNoteName(midi)}
+                  {noteLabels === "solfege" ? solfege(midi) : fullNoteName(midi)}
                 </text>
-              ) : noteLabels ? (
+              ) : noteLabels !== "minimal" ? (
                 /* Note-labels mode: letter on every white key */
                 <text
                   x={x + WW / 2}
                   y={WH - 5}
                   textAnchor="middle"
                   fontSize={8}
-                  fill={midi % 12 === 0 ? "#a09890" : "#c5bdb5"}
+                  fill="#625b53"
                   fontFamily="inherit"
                   fontWeight={midi % 12 === 0 ? "700" : "400"}
                 >
-                  {NOTE_NAMES[midi % 12]}
+                  {noteLabels === "solfege" ? solfege(midi) : NOTE_NAMES[midi % 12]}
                 </text>
               ) : staticLabel ? (
                 /* Default: C labels only */
@@ -202,7 +208,13 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
                   {staticLabel}
                 </text>
               ) : null}
-              {isNext && !isChordHeld && (
+              {isNext && finger && (
+                <g className="finger-marker">
+                  <circle cx={x + WW / 2} cy={WH - 19} r={6.6} fill={h === "left" ? "#934408" : "#075974"} />
+                  <text x={x + WW / 2} y={WH - 15.5} fill="white" fontSize={10} textAnchor="middle" fontWeight="700">{finger}</text>
+                </g>
+              )}
+              {isNext && !finger && !isChordHeld && (
                 <circle
                   cx={x + WW / 2}
                   cy={WH - 18}
@@ -241,12 +253,12 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
                   x={x + BW / 2}
                   y={BH - 6}
                   textAnchor="middle"
-                  fontSize={7}
+                  fontSize={noteLabels === "solfege" ? 4 : 6}
                   fill={isWrong ? "#fdd5cc" : fillFor(bh)}
                   fontFamily="inherit"
                   fontWeight="700"
                 >
-                  {fullNoteName(midi).replace(/\d/, "")}
+                  {noteLabels === "solfege" ? solfege(midi) : fullNoteName(midi).replace(/\d/, "")}
                 </text>
               )}
             </g>

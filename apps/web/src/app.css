@@ -4750,3 +4750,43 @@ kbd {
     transition-duration: 0.15s !important;
   }
 }
+
+.mode-tabs-row { flex-wrap: wrap; }
+
+.keyboard-settings {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.keyboard-settings :is(button, select) {
+  min-height: 44px;
+  padding: 0 12px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.keyboard-settings button[aria-pressed="true"] {
+  background: #075974;
+  color: white;
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1440px) {
+  .exercise-layout { gap: 8px; }
+  .exercise-main { gap: 6px; }
+  .exercise-main button, .exercise-layout .panel-toggle-btn {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+  .exercise-main .mode-tabs-row { gap: 8px; }
+  .exercise-main .piano-keyboard-wrap { padding: 5px 8px; }
+  .exercise-main .practice-bar { flex-wrap: wrap; }
+  .exercise-main .score-viewer-wrap { min-width: 0; }
+  .exercise-main .score-zoom-controls { gap: 4px; }
+}

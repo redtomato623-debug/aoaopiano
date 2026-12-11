@@ -1,9 +1,10 @@
-import { t } from "../locale";
+import { chinese, t } from "../locale";
 import { useEffect, useRef, useState } from "react";
 import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 
 interface ScoreViewerProps {
   scorePath: string;
+  goal: string;
   matchedCount: number;
 }
 
@@ -13,7 +14,7 @@ const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.8;
 const ZOOM_STEP = 0.15;
 
-export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
+export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const osmdRef = useRef<OpenSheetMusicDisplay | null>(null);
   const noteStepMapRef = useRef<number[]>([]);
@@ -85,6 +86,15 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
       }
 
       try {
+        // Localize the generated instruction without changing tempo or notation.
+        if (chinese) {
+          const score = new DOMParser().parseFromString(xml, "application/xml");
+          const instruction = score.querySelector("direction-type > words");
+          if (instruction) instruction.textContent = goal;
+          const name = score.querySelector("part-name");
+          if (name?.textContent === "Piano") name.textContent = "钢琴";
+          xml = new XMLSerializer().serializeToString(score);
+        }
         await osmd.load(xml);
 
         if (cancelled) {
@@ -151,7 +161,7 @@ export function ScoreViewer({ scorePath, matchedCount }: ScoreViewerProps) {
     return () => {
       cancelled = true;
     };
-  }, [scorePath]);
+  }, [scorePath, goal]);
 
   // Effect: re-render when zoom changes (after score is ready)
   useEffect(() => {
