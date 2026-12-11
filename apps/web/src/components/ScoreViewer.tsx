@@ -4,6 +4,7 @@ import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 
 interface ScoreViewerProps {
   scorePath: string;
+  localXml?: string;
   goal: string;
   matchedCount: number;
 }
@@ -14,7 +15,7 @@ const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.8;
 const ZOOM_STEP = 0.15;
 
-export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps) {
+export function ScoreViewer({ scorePath, goal, matchedCount, localXml }: ScoreViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const osmdRef = useRef<OpenSheetMusicDisplay | null>(null);
   const noteStepMapRef = useRef<number[]>([]);
@@ -65,9 +66,9 @@ export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps)
     osmdRef.current = osmd;
 
     const run = async () => {
-      let xml: string;
+      let xml = localXml;
 
-      try {
+      if (!xml) try {
         const response = await fetch(import.meta.env.BASE_URL + scorePath.replace(/^\//, ""));
         if (!response.ok) {
           throw new Error(`Failed to fetch score: ${response.status} ${response.statusText}`);
@@ -87,7 +88,7 @@ export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps)
 
       try {
         // Localize the generated instruction without changing tempo or notation.
-        if (chinese) {
+        if (chinese && !localXml) {
           const score = new DOMParser().parseFromString(xml, "application/xml");
           const instruction = score.querySelector("direction-type > words");
           if (instruction) instruction.textContent = goal;
@@ -95,7 +96,7 @@ export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps)
           if (name?.textContent === "Piano") name.textContent = "钢琴";
           xml = new XMLSerializer().serializeToString(score);
         }
-        await osmd.load(xml);
+        await osmd.load(localXml ? new DOMParser().parseFromString(xml, "application/xml") : xml);
 
         if (cancelled) {
           return;
@@ -161,7 +162,7 @@ export function ScoreViewer({ scorePath, goal, matchedCount }: ScoreViewerProps)
     return () => {
       cancelled = true;
     };
-  }, [scorePath, goal]);
+  }, [scorePath, goal, localXml]);
 
   // Effect: re-render when zoom changes (after score is ready)
   useEffect(() => {

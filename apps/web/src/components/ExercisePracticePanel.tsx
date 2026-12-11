@@ -7,7 +7,7 @@ import { PianoKeyboard, solfege, type LabelMode } from "./PianoKeyboard";
 import { markExerciseComplete } from "../progress";
 import confetti from "canvas-confetti";
 import { Check, X as XIcon, Play, ArrowRight, RotateCcw, ChevronDown } from "lucide-react";
-import { playNote, releaseNote, startAudio, scheduleExercisePlayback, startMetronome, stopMetronome, startPerformanceCountIn } from "../audio/pianoSampler";
+import { playPersonalScore, playNote, releaseNote, startAudio, scheduleExercisePlayback, startMetronome, stopMetronome, startPerformanceCountIn } from "../audio/pianoSampler";
 import {
   createPracticeExpectedSequence,
   createPracticeMatcher,
@@ -78,9 +78,18 @@ function createSessionState(sequence: PracticeExpectedSequence): PracticeSession
   };
 }
 
-export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, courseHref, onComplete, resetRef }: { exercise: CatalogExercise; courseId: string; nextExerciseHref?: string; courseHref?: string; onComplete?: () => void; resetRef?: React.MutableRefObject<(() => void) | null> }) {
-  const sequence = createPracticeExpectedSequence(exercise.expectedNotes);
-  const beatsPerMeasure = exercise.timeSignature[0];
+type PracticeScore = Pick<CatalogExercise, "id" | "slug" | "goal" | "scorePath" | "timeSignature" | "expectedNotes" | "tempoBpm" | "swing">;
+interface LocalPractice {
+  playback: import("../jay/import").Tone[];
+  xml: string;
+  repeat: boolean;
+  targets: import("../jay/import").Target[];
+  record: (percent: number) => void;
+}
+
+export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseHref, courseHref, onComplete, resetRef }: { local?: LocalPractice; exercise: PracticeScore; courseId: string; nextExerciseHref?: string; courseHref?: string; onComplete?: () => void; resetRef?: React.MutableRefObject<(() => void) | null> }) {
+  const sequence = React.useMemo(() => createPracticeExpectedSequence(exercise.expectedNotes), [exercise.expectedNotes]);
+  const beatsPerMeasure = local ? exercise.timeSignature[0] * 4 / exercise.timeSignature[1] : exercise.timeSignature[0];
   const totalMeasures = Math.max(1, Math.ceil(
     exercise.expectedNotes.reduce((max, n) => Math.max(max, n.startBeat + n.durationBeats), 0) / beatsPerMeasure
   ));
@@ -129,7 +138,7 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
     localStorage.setItem("pianio:tempo", String(mult));
     setTempoMultiplier(mult);
   };
-  const [autoLoop, setAutoLoop] = useState(false);
+  const [autoLoop, setAutoLoop] = useState(local?.repeat ?? false);
   const autoLoopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loopActive, setLoopActive] = useState(false);
   const [loopStart, setLoopStart] = useState(1);
@@ -161,12 +170,27 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
     resetPerformance();
   }, [exercise.id]);
 
+  const stopLocal = useRef<() => void>(() => {});
+  const generation = useRef(0);
+  useEffect(() => () => {
+    generation.current++;
+    stopLocal.current();
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+  }, []);
+  function playScore(bpm: number) {
+    if (!local) return scheduleExercisePlayback(exercise.expectedNotes, bpm);
+    stopLocal.current();
+    stopLocal.current = playPersonalScore(local.playback.map(n => ({
+      noteNumber: n.pitch, startBeat: n.start, durationBeats: n.length
+    })), bpm);
+  }
+
   const handlePreview = async () => {
-    if (isPreviewing) return;
+    if (isPreviewing || performPhase === "playing" || performPhase === "counting-in") return;
     await startAudio();
     setIsPreviewing(true);
     const bpm = exercise.tempoBpm * tempoMultiplier;
-    scheduleExercisePlayback(exercise.expectedNotes, bpm);
+    playScore(bpm);
     const beatMs = 60000 / bpm;
     const lastNoteEndMs = exercise.expectedNotes.reduce(
       (max, n) => Math.max(max, (n.startBeat + n.durationBeats) * beatMs),
@@ -195,7 +219,9 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
     }
     const tick = () => {
       const elapsed = performance.now() - playbackStartRef.current;
-      const count = expectedTimesRef.current.filter((n) => n.timeMs <= elapsed).length;
+      const count = local
+          ? local.targets.filter(n => n.startBeat * 60000 / (exercise.tempoBpm * tempoMultiplier) <= elapsed).length
+          : expectedTimesRef.current.filter((n) => n.timeMs <= elapsed).length;
       setPerformCursorIndex(count);
       performRafRef.current = requestAnimationFrame(tick);
     };
@@ -374,6 +400,9 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
   };
 
   const resetPerformance = () => {
+    generation.current++;
+    stopLocal.current();
+    setIsPreviewing(false);
     setPerformPhase("idle");
     setCountBeat(4);
     performHitsRef.current = new Set();
@@ -463,14 +492,17 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
     setPerformHits(freshHits);
 
     // Shared logic: start the piece after count-in
+    const run = generation.current;
     const beginPlayback = () => {
+      if (run !== generation.current) return;
       playbackStartRef.current = performance.now();
       setPerformPhase("playing");
-      scheduleExercisePlayback(exercise.expectedNotes, bpm);
+      playScore(bpm);
       const lastNoteEndMs = exercise.expectedNotes.reduce((max, note) => {
         return Math.max(max, (note.startBeat + note.durationBeats) * beatMs);
       }, 0);
       setTimeout(() => {
+        if (run !== generation.current) return;
         stopMetronome();
         setPerformPhase("complete");
         const hits = performHitsRef.current.size;
@@ -480,7 +512,8 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
         const effective = Math.max(0, hits - wrongs);
         const pct = total > 0 ? Math.round((effective / total) * 100) : 0;
         const stars: 1 | 2 | 3 = pct >= 95 ? 3 : pct >= 75 ? 2 : 1;
-        markExerciseComplete(courseId, exercise.slug, stars);
+        if (local) local.record(pct);
+        else markExerciseComplete(courseId, exercise.slug, stars);
         setCelebrationStars(stars);
         setCelebrationMode("performance");
         setShowCelebration(true);
@@ -507,8 +540,10 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
   };
 
   const nextExpected = getNextPracticeExpectedEvent(session.matcherState);
+  const localTarget = local?.targets[session.matcherState.nextEventIndex];
+  const hasFingers = fingers || local?.targets.some(event => Object.keys(event.fingers).length);
   const finger = mode === "practice" && !sightReading && showFingers && nextExpected
-    ? fingers?.[nextExpected.noteNumber] : undefined;
+    ? localTarget?.fingers[nextExpected.noteNumber] ?? fingers?.[nextExpected.noteNumber] : undefined;
   const summary = summarizePracticeMatcher(session.matcherState);
 
   const practiceComplete =
@@ -567,7 +602,7 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
           {isPreviewing ? <><Play size={13} /> {t("Listening…")}</> : <><Play size={13} /> {t("Preview")}</>}
         </button>
         <div className="keyboard-settings">
-          {mode === "practice" && fingers && !sightReading && (
+          {mode === "practice" && hasFingers && !sightReading && (
             <button type="button" aria-pressed={showFingers} onClick={() => {
               localStorage.setItem("aoaopiano-fingers", showFingers ? "off" : "on");
               setShowFingers(!showFingers);
@@ -588,6 +623,7 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
       </div>
 
       <ScoreViewer
+        localXml={local?.xml}
         scorePath={exercise.scorePath}
         goal={exercise.goal}
         matchedCount={mode === "practice" ? session.matcherState.nextEventIndex : performCursorIndex}
@@ -602,7 +638,10 @@ export function ExercisePracticePanel({ exercise, courseId, nextExerciseHref, co
           pressedNotes={pressedNotes}
           wrongNote={wrongNote}
           noteLabels={noteLabels}
-          finger={finger}
+          finger={local ? undefined : finger}
+          keyFingers={showFingers ? localTarget?.fingers : undefined}
+          fullRange={local?.playback.some(n => n.pitch < 36 || n.pitch > 83)}
+          keyHands={localTarget?.hands}
         />
         {(() => {
           const hasPedal = exercise.expectedNotes.some(n => n.pedalState === "down" || n.pedalState === "up");

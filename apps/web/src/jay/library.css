@@ -1,0 +1,96 @@
+.jay {
+  min-width: 0;
+  padding-block: 16px 48px;
+}
+.jay h1 {
+  font-size: clamp(26px, 4vw, 42px);
+  margin: 16px 0;
+}
+.jay-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.jay-controls > :is(button, input, select),
+.jay > button,
+.jay-upload,
+.jay-list button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 9px 14px;
+  font: inherit;
+  cursor: pointer;
+  max-width: 100%;
+}
+.jay-controls input[type="search"] {
+  flex: 1 1 260px;
+}
+.jay-controls input[type="number"] {
+  width: 90px;
+}
+.jay-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.jay-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.jay-upload:focus-within {
+  outline: 2px solid currentColor;
+}
+.jay-controls > button[aria-pressed="true"],
+.jay-upload {
+  background: #075974;
+  color: white;
+}
+.jay-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 14px;
+}
+.jay-list article {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 8px;
+}
+.jay-list button {
+  border: 0;
+  font-size: 22px;
+}
+.jay-list button[aria-pressed="true"] {
+  color: #c17c11;
+}
+.jay-list .jay-song {
+  text-align: left;
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  font-size: 19px;
+}
+.jay-list small {
+  font-size: 14px;
+  opacity: 0.8;
+}
+.jay [role="alert"] {
+  padding: 14px;
+  border: 1px solid #c65b37;
+}
+.jay button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.jay p {
+  line-height: 1.6;
+}

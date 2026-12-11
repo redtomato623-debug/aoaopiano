@@ -27,6 +27,8 @@ import {
 
 const courseText = (value: string) => (courseTranslations as Record<string, string>)[value] ?? value;
 
+const JayLibrary = lazy(() => import("./jay/Library"));
+
 const ExercisePracticePanelLazy = lazy(() =>
   import("./components/ExercisePracticePanel").then((m) => ({ default: m.ExercisePracticePanel }))
 );
@@ -183,6 +185,7 @@ function InlineStars({ count, size = 12 }: { count: 1 | 2 | 3; size?: number }) 
 
 
 type Route =
+  | { screen: "jay" }
   | { screen: "catalog" }
   | { screen: "diagnostics" }
   | { screen: "progress" }
@@ -193,6 +196,7 @@ type Route =
 function parseRoute(hash: string): Route {
   const trimmed = hash.replace(/^#\/?/, "").replace(/\/+$/, "");
 
+  if (trimmed === "jay") return { screen: "jay" };
   if (!trimmed) {
     return { screen: "catalog" };
   }
@@ -1144,6 +1148,7 @@ function TopNav({ midi, darkMode, setDarkMode, route }: {
         {t("aoaopiano")}
       </a>
       <nav className="top-nav-links">
+        <a className={route.screen === "jay" ? "active" : undefined} href="#/jay">{chinese ? "周杰伦曲库" : "Jay Chou"}</a>
         <a className={route.screen === "catalog" ? "active" : undefined} href={getCatalogHref()}>{t("Courses")}</a>
         <a className={route.screen === "progress" ? "active" : undefined} href={getProgressHref()}>{t("Progress")}</a>
       </nav>
@@ -1315,6 +1320,8 @@ export default function App() {
         <div className="score-spinner" />
       </div>
     );
+  } else if (route.screen === "jay") {
+    content = <Suspense fallback="加载曲库…"><JayLibrary /></Suspense>;
   } else if (route.screen === "catalog") {
     content = <CatalogScreen catalog={catalog} progressVersion={progressVersion} />;
   } else if (route.screen === "progress") {
@@ -1399,8 +1406,8 @@ export default function App() {
     )}
     <main className="app-shell" id="main-content">
 
-      <div className={`browser-layout${sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" ? "" : " no-sidebar"}`}>
-        {sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" && (
+      <div className={`browser-layout${sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" ? "" : " no-sidebar"}`}>
+        {sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" && (
           <aside className="browser-sidebar">
             <section className="panel sidebar-panel">
               <div className="section-head">
@@ -1439,7 +1446,7 @@ export default function App() {
         )}
 
         <section className="browser-main">
-          {route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "catalog" && (
+          {route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" && route.screen !== "catalog" && (
           <nav className="breadcrumbs" aria-label={t("Breadcrumb")}>
             {!sidebarOpen && (
               <button className="panel-toggle-btn expand" onClick={() => setSidebarOpen(true)} title={t("Show sidebar")} aria-label={t("Show sidebar")}><Menu size={16} /></button>

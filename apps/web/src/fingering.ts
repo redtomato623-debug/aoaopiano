@@ -50,7 +50,7 @@ const reviewed: Record<string, string> = {
   "technique-level-1a/t1a-020": "left"
 };
 
-export function exerciseFingers(courseId: string, exercise: CatalogExercise) {
+export function exerciseFingers(courseId: string, exercise: Pick<CatalogExercise, "slug" | "expectedNotes">) {
   const position = reviewed[courseId + "/" + exercise.slug];
   const fingers = positions[position];
   if (!fingers) return;

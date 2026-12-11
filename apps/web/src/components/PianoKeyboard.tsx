@@ -24,15 +24,15 @@ const WH = 80; // white key height
 const BW = 11; // black key width
 const BH = 52; // black key height
 
-function buildKeys() {
+function buildKeys(start = START_NOTE, end = END_NOTE) {
   const whites: Array<{ midi: number; x: number }> = [];
   const blacks: Array<{ midi: number; x: number }> = [];
 
   let whiteIdx = 0;
   // Track white key x per octave start
-  const octaveWhiteStart: Record<number, number> = {};
+  const octaveWhiteStart: Record<number, number> = { 0: -5 };
 
-  for (let n = START_NOTE; n <= END_NOTE; n++) {
+  for (let n = start; n <= end; n++) {
     const semi = n % 12;
     const octave = Math.floor(n / 12) - 1;
 
@@ -43,7 +43,7 @@ function buildKeys() {
     }
   }
 
-  for (let n = START_NOTE; n <= END_NOTE; n++) {
+  for (let n = start; n <= end; n++) {
     const semi = n % 12;
     const octave = Math.floor(n / 12) - 1;
     if (BLACK_SEMITONES.has(semi)) {
@@ -56,7 +56,8 @@ function buildKeys() {
   return { whites, blacks, totalWidth: whiteIdx * WW };
 }
 
-const { whites, blacks, totalWidth } = buildKeys();
+const standardKeys = buildKeys();
+const completeKeys = buildKeys(21, 108);
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -100,9 +101,13 @@ interface Props {
   wrongNote?: number | null;
   noteLabels: LabelMode;
   finger?: number;
+  fullRange?: boolean;
+  keyFingers?: Record<number, number>;
+  keyHands?: Record<number, "left" | "right">;
 }
 
-export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wrongNote, noteLabels, finger }: Props) {
+export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wrongNote, noteLabels, finger: defaultFinger, keyFingers, keyHands, fullRange }: Props) {
+  const { whites, blacks, totalWidth } = fullRange ? completeKeys : standardKeys;
   const isTogether = nextNoteHand === "together";
   const isLeft = nextNoteHand === "left";
   // For "together", split by middle C (60): below = left hand, at/above = right hand
@@ -138,12 +143,13 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
         </defs>
         {/* White keys */}
         {whites.map(({ midi, x }) => {
+          const finger = keyFingers?.[midi] ?? defaultFinger;
           const isNext = nextNoteNumbers?.includes(midi) ?? false;
           const isWrong = midi === wrongNote;
           const isPressed = pressedNotes?.has(midi);
           const isChordHeld = isNext && isPressed;
           const staticLabel = cLabel(midi);
-          const h = isTogether ? handForNote(midi) : (isLeft ? "left" : "right");
+          const h = keyHands?.[midi] ?? handForNote(midi);
           const fill = isWrong ? "#fdd5cc" : isChordHeld ? (h === "left" ? "#e5c8a0" : "#8ec5d0") : isNext ? fillFor(h) : isPressed ? "#F5CDB4" : "var(--piano-key-white, #fff)";
           const stroke = isWrong ? "#C93312" : isNext ? strokeFor(h) : "#c5bdb5";
           return (
@@ -228,11 +234,12 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
 
         {/* Black keys (rendered on top) */}
         {blacks.map(({ midi, x }) => {
+          const finger = keyFingers?.[midi] ?? defaultFinger;
           const isNext = nextNoteNumbers?.includes(midi) ?? false;
           const isWrong = midi === wrongNote;
           const isPressed = pressedNotes?.has(midi);
           const isChordHeld = isNext && isPressed;
-          const bh = isTogether ? handForNote(midi) : (isLeft ? "left" : "right");
+          const bh = keyHands?.[midi] ?? handForNote(midi);
           const fill = isWrong ? "#C93312" : isChordHeld ? (bh === "left" ? "#c47a1a" : "#2d7a8f") : isNext ? bFillFor(bh) : isPressed ? "#0B775E" : "url(#black-key-grad)";
           const stroke = isWrong ? "#8a2510" : isNext ? strokeFor(bh) : "#1a1a1a";
           return (
@@ -248,6 +255,7 @@ export function PianoKeyboard({ nextNoteNumbers, nextNoteHand, pressedNotes, wro
                 stroke={stroke}
                 strokeWidth={1}
               />
+              {isNext && finger && <text className="finger-marker" x={x + BW / 2} y={BH - 17} textAnchor="middle" fill="white" fontSize={8}>{finger}</text>}
               {(isNext || isWrong) && (
                 <text
                   x={x + BW / 2}

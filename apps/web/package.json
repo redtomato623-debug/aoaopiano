@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tonejs/midi": "2.0.28",
     "canvas-confetti": "^1.9.4",
+    "fflate": "0.8.2",
     "lucide-react": "^0.577.0",
     "opensheetmusicdisplay": "^1.9.7",
     "react": "^19.1.1",
