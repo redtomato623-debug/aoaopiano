@@ -172,8 +172,8 @@ export async function importScore(file: File): Promise<Score> {
   }
   const midi = new Midi(bytes);
   const tracks = midi.tracks.filter((t) => t.notes.length && t.channel !== 9);
-  if (tracks.length > 2 || midi.header.timeSignatures.length > 1)
-    throw Error("请使用固定拍号、最多两条旋律轨的钢琴 MIDI");
+  if ((tracks.length > 2 && tracks.some(track => track.instrument.number > 7)) || midi.header.timeSignatures.length > 1)
+    throw Error("请使用固定拍号、钢琴 MIDI（多轨文件仅支持钢琴音色）");
   const meter = (midi.header.timeSignatures[0]?.timeSignature ?? [4, 4]) as [
     number,
     number,

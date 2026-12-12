@@ -7,7 +7,7 @@ import { backup, readLibrary, restore, save, type Entry } from "./store";
 import songs from "./songs.json";
 import "./library.css";
 
-const levels = ["零基础右手版", "简易双手版", "完整演奏版"];
+const levels = ["零基础右手版", "简易双手版", "完整演奏版", "本地 MIDI"];
 const hands = ["双手", "右手", "左手"];
 const sections = ["全曲", "前奏", "主歌", "副歌", "自定义"];
 const validIds = () =>
@@ -245,6 +245,7 @@ export default function Library({favorites=false,initial=""}:{favorites?:boolean
   const [entries, setEntries] = useState<Entry[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [report, setReport] = useState("");
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [album, setAlbum] = useState("");
@@ -283,6 +284,39 @@ export default function Library({favorites=false,initial=""}:{favorites?:boolean
     } finally {
       setBusy(false);
     }
+  }
+  async function importMidis(files: File[]) {
+    const messages: string[] = [];
+    const occupied = new Set(entries.filter(e => e.score).map(e => e.id));
+    const changes: Entry[] = [];
+    setReport("");
+    await write(async () => {
+      for (const file of files) {
+        const name = file.name.replace(/\.midi?$/i, "").normalize("NFC").trim();
+        const song = songs.find(item => item.title === name);
+        if (!song || !/\.midi?$/i.test(file.name)) {
+          messages.push(file.name + "：请用曲库歌名命名 MIDI");
+          continue;
+        }
+        const id = song.title + "/本地 MIDI";
+        if (occupied.has(id)) {
+          messages.push(file.name + "：已有版本，已跳过");
+          continue;
+        }
+        try {
+          changes.push({ id, score: await importScore(file) });
+          occupied.add(id);
+        } catch (err) {
+          messages.push(file.name + "：" + (err instanceof Error ? err.message : "读取失败"));
+        }
+      }
+      return changes;
+    }, () => {
+      setReport([`已导入 ${changes.length} 首`, ...messages].join("；"));
+      if (changes.length) {
+        setYear(""); setAlbum(""); setLevel(""); setQuery(""); setView("已导入");
+      }
+    });
   }
   const update = (changes: Partial<Entry>) =>
     write(async () => [{ ...entry, ...changes }]);
@@ -402,6 +436,20 @@ export default function Library({favorites=false,initial=""}:{favorites?:boolean
       ) : (
         <>
           <h1>周杰伦经典情歌</h1>
+          {!favorites && <>
+            <label className="jay-upload">
+              批量导入本地 MIDI
+              <input type="file" multiple accept=".mid,.midi" disabled={busy}
+                onChange={event => {
+                  const files = Array.from(event.currentTarget.files ?? []);
+                  event.currentTarget.value = "";
+                  if (files.length) void importMidis(files);
+                }}
+              />
+            </label>
+            <p>可一次选择多首，文件名须与曲库歌名一致。乐谱仅保存在此设备的浏览器中。</p>
+            <p role="status">{busy ? "正在处理…" : report}</p>
+          </>}
           <div className="jay-controls">
             <input
               type="search"
@@ -499,7 +547,7 @@ export default function Library({favorites=false,initial=""}:{favorites?:boolean
                           " · " +
                           (versions.includes(level) ? "已导入" : "待导入")
                         : versions.length
-                          ? versions.length + "/3 已导入"
+                          ? versions.length + " 个版本已导入"
                           : "待导入"}
                     </small>
                     <small>{results.length ? "最佳 "+Math.max(...results.map(h=>h.percent))+"%" : "暂无演奏记录"}</small>
