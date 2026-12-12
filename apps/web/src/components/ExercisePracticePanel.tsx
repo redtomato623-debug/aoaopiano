@@ -1,3 +1,4 @@
+import { observeMidi } from "../Studio";
 import { chinese, t } from "../locale";
 import React, { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { CatalogExercise } from "@pianio/content-schema";
@@ -105,6 +106,8 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
   };
   const [lastError, setLastError] = useState<string | null>(null);
   const [inputs, setInputs] = useState<MidiInputSummary[]>([]);
+  const connected = accessState === "granted" && inputs.some(input=>input.state==="connected");
+  const deviceStatus = connected ? t("● MIDI connected") : (chinese ? "未检测到琴键设备" : "No MIDI input");
   const [session, setSession] = useState<PracticeSessionState>(() => createSessionState(sequence));
   const [pressedNotes, setPressedNotes] = useState<Set<number>>(new Set());
   const [wrongNote, setWrongNote] = useState<number | null>(null);
@@ -185,18 +188,38 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
     })), bpm);
   }
 
+  const previewStart = useRef(0);
+  const previewRate = useRef(0);
+  const [pausedBeat,setPausedBeat] = useState(0);
   const handlePreview = async () => {
-    if (isPreviewing || performPhase === "playing" || performPhase === "counting-in") return;
+    if (performPhase === "playing" || performPhase === "counting-in") return;
+    if (isPreviewing) {
+      stopLocal.current();
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      setPausedBeat(pausedBeat+(performance.now()-previewStart.current)*previewRate.current);
+      setIsPreviewing(false);
+      return;
+    }
+    const token=generation.current;
     await startAudio();
-    setIsPreviewing(true);
+    if(token!==generation.current)return;
     const bpm = exercise.tempoBpm * tempoMultiplier;
-    playScore(bpm);
-    const beatMs = 60000 / bpm;
-    const lastNoteEndMs = exercise.expectedNotes.reduce(
-      (max, n) => Math.max(max, (n.startBeat + n.durationBeats) * beatMs),
-      0
-    );
-    previewTimerRef.current = setTimeout(() => setIsPreviewing(false), lastNoteEndMs + 800);
+    const notes = local ? local.playback.map(n=>({noteNumber:n.pitch,startBeat:n.start,durationBeats:n.length}))
+      : exercise.expectedNotes.flatMap(n=>(n.noteNumbers??[n.noteNumber]).map(noteNumber=>({noteNumber,startBeat:n.startBeat,durationBeats:n.durationBeats})));
+    const remaining=notes.filter(n=>n.startBeat+n.durationBeats>pausedBeat).map(n=>({
+      noteNumber:n.noteNumber, startBeat:Math.max(0,n.startBeat-pausedBeat),
+      durationBeats:Math.min(n.durationBeats,n.startBeat+n.durationBeats-pausedBeat)
+    }));
+    previewRate.current=bpm/60000;
+    previewStart.current=performance.now();
+    setIsPreviewing(true);
+    stopLocal.current=playPersonalScore(remaining,bpm,true);
+    const end=remaining.reduce((max,n)=>Math.max(max,n.startBeat+n.durationBeats),0);
+    previewTimerRef.current=setTimeout(()=>{
+      stopLocal.current();
+      setIsPreviewing(false);
+      setPausedBeat(0);
+    },end/previewRate.current+250);
   };
 
   useEffect(() => {
@@ -386,11 +409,12 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
     try {
       await startAudio();
       const midiAccess = await requestMidiAccess();
+      observeMidi(midiAccess);
       cachedMidiAccess = midiAccess;
       cachedMidiAccessState = "granted";
       setAccess(midiAccess);
       setAccessState("granted");
-      showToast("MIDI connected");
+      showToast(chinese ? "已获得 MIDI 访问权限" : "MIDI access granted");
     } catch (error) {
       setAccess(null);
       setAccessState("error");
@@ -400,6 +424,8 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
   };
 
   const resetPerformance = () => {
+    if(previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    setPausedBeat(0);
     generation.current++;
     stopLocal.current();
     setIsPreviewing(false);
@@ -441,6 +467,7 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
   });
 
   const startPerformance = async () => {
+    resetPerformance();
     // Ensure audio is started
     await startAudio();
 
@@ -450,6 +477,7 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
       setLastError(null);
       try {
         const midiAccess = await requestMidiAccess();
+      observeMidi(midiAccess);
         cachedMidiAccess = midiAccess;
         cachedMidiAccessState = "granted";
         setAccess(midiAccess);
@@ -596,10 +624,10 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
           className={`preview-btn${isPreviewing ? " previewing" : ""}`}
           type="button"
           onClick={handlePreview}
-          disabled={isPreviewing}
+          disabled={performPhase==="playing" || performPhase==="counting-in"}
           title={t("Hear the exercise played through")}
         >
-          {isPreviewing ? <><Play size={13} /> {t("Listening…")}</> : <><Play size={13} /> {t("Preview")}</>}
+          {isPreviewing ? (chinese?"暂停":"Pause") : <><Play size={13} /> {pausedBeat ? (chinese?"继续试听":"Resume") : t("Preview")}</>}
         </button>
         <div className="keyboard-settings">
           {mode === "practice" && hasFingers && !sightReading && (
@@ -695,13 +723,13 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
       <div className="practice-bar">
           <div className="practice-bar-midi">
             <button
-              className={`midi-connect-btn${accessState === "granted" ? " connected" : ""}`}
+              className={`midi-connect-btn${connected ? " connected" : ""}`}
               type="button"
               onClick={handleRequestAccess}
               disabled={!midiSupport.available || accessState === "requesting"}
             >
               {accessState === "requesting" && t("Connecting…")}
-              {accessState === "granted" && t("● MIDI connected")}
+              {accessState === "granted" && deviceStatus}
               {accessState === "idle" && t("Connect MIDI")}
               {accessState === "error" && t("Retry MIDI")}
             </button>
@@ -916,12 +944,12 @@ export function ExercisePracticePanel({ local, exercise, courseId, nextExerciseH
                 </button>
                 <div className="perform-midi-row">
                   <button
-                    className={`midi-connect-btn${accessState === "granted" ? " connected" : ""}`}
+                    className={`midi-connect-btn${connected ? " connected" : ""}`}
                     type="button"
                     onClick={handleRequestAccess}
                     disabled={!midiSupport.available || accessState === "requesting"}
                   >
-                    {accessState === "granted" ? t("● MIDI connected") : t("Connect MIDI")}
+                    {accessState === "granted" ? deviceStatus : t("Connect MIDI")}
                   </button>
                   {inputs.map((input) => (
                     <span className="device-chip" key={input.id}>{input.name ?? t("Device")}</span>

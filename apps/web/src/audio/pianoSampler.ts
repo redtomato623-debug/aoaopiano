@@ -203,23 +203,24 @@ export function scheduleExercisePlayback(notes: readonly ScheduledNote[], bpm: n
 }
 
 // A short scheduling window lets imported scores stop when switching songs or hands.
-export function playPersonalScore(notes: readonly ScheduledNote[], bpm: number) {
+export function playPersonalScore(notes: readonly ScheduledNote[], bpm: number, piano=false) {
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle" }, volume: -16,
     envelope: { attack: 0.005, decay: 0.3, sustain: 0.18, release: 0.2 }
   }).toDestination();
+  const sampler=piano && getBackgroundSampler().loaded ? getBackgroundSampler() : null;
   const start = Tone.now();
   let index = 0;
   const pump = () => {
     const horizon = Tone.now() + 0.15;
     while (index < notes.length && start + notes[index].startBeat * 60 / bpm <= horizon) {
       const note = notes[index++];
-      synth.triggerAttackRelease(Tone.Frequency(note.noteNumber, "midi").toNote(),
+      (sampler ?? synth).triggerAttackRelease(Tone.Frequency(note.noteNumber, "midi").toNote(),
         note.durationBeats * 60 / bpm, start + note.startBeat * 60 / bpm);
     }
     if (index === notes.length) clearInterval(timer);
   };
   const timer = setInterval(pump, 50);
   pump();
-  return () => { clearInterval(timer); synth.dispose(); };
+  return () => { clearInterval(timer); sampler?.releaseAll(); synth.dispose(); };
 }

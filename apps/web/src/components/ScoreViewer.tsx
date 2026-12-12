@@ -88,12 +88,12 @@ export function ScoreViewer({ scorePath, goal, matchedCount, localXml }: ScoreVi
 
       try {
         // Localize the generated instruction without changing tempo or notation.
-        if (chinese && !localXml) {
+        if (!localXml) {
           const score = new DOMParser().parseFromString(xml, "application/xml");
           const instruction = score.querySelector("direction-type > words");
-          if (instruction) instruction.textContent = goal;
+          if (instruction) instruction.textContent = "";
           const name = score.querySelector("part-name");
-          if (name?.textContent === "Piano") name.textContent = "钢琴";
+          if (chinese && name?.textContent === "Piano") name.textContent = "钢琴";
           xml = new XMLSerializer().serializeToString(score);
         }
         await osmd.load(localXml ? new DOMParser().parseFromString(xml, "application/xml") : xml);
@@ -252,6 +252,7 @@ export function ScoreViewer({ scorePath, goal, matchedCount, localXml }: ScoreVi
       )}
       {loadState === "ready" && (
         <div className="score-zoom-controls">
+          {goal && <span className="score-instruction">{goal}</span>}
           <button
             className="score-zoom-btn"
             type="button"

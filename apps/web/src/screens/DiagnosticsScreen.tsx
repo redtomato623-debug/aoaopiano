@@ -1,3 +1,4 @@
+import { observeMidi } from "../Studio";
 import { t } from "../locale";
 import { startTransition, useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
@@ -150,6 +151,7 @@ export function DiagnosticsScreen() {
 
     try {
       const midiAccess = await requestMidiAccess();
+      observeMidi(midiAccess);
       const grantedAt = new Date().toISOString();
 
       setAccess(midiAccess);

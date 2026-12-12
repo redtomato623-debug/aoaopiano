@@ -1,3 +1,5 @@
+import {Cover} from "../Studio";
+import {Heart, List, LayoutGrid} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ExercisePracticePanel } from "../components/ExercisePracticePanel";
 import { importScore, practiceXml, targets, type Score } from "./import";
@@ -238,7 +240,8 @@ function Trainer({
   );
 }
 
-export default function Library() {
+export default function Library({favorites=false,initial=""}:{favorites?:boolean;initial?:string}) {
+  const [grid,setGrid]=useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -246,8 +249,8 @@ export default function Library() {
   const [year, setYear] = useState("");
   const [album, setAlbum] = useState("");
   const [level, setLevel] = useState("");
-  const [view, setView] = useState("全部");
-  const [title, setTitle] = useState("");
+  const [view, setView] = useState(favorites ? "收藏":"全部");
+  const [title, setTitle] = useState(initial);
   const [version, setVersion] = useState(levels[0]);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -447,6 +450,7 @@ export default function Library() {
                 {v}
               </button>
             ))}
+            <button aria-label="切换曲库视图" onClick={()=>setGrid(!grid)}>{grid?<List/>:<LayoutGrid/>}</button>
             <span>{visible.length} 首</span>
             <button onClick={() => backup(entries)}>备份曲库</button>
             {!busy && (
@@ -460,11 +464,12 @@ export default function Library() {
               />
             )}
           </div>
-          <div className="jay-list">
+          <div className={grid?"jay-list grid-mode":"jay-list list-mode"}>
             {visible.map((song) => {
               const name = song.title;
               const favorite = find(name).favorite;
               const versions = levels.filter((l) => find(name + "/" + l).score);
+              const results=versions.filter(l=>!level||level===l).flatMap(l=>find(name+"/"+l).history??[]);
               return (
                 <article key={name}>
                   <button
@@ -483,9 +488,10 @@ export default function Library() {
                       );
                     }}
                   >
+                    <Cover index={songs.indexOf(song)}/>
                     <strong>{name}</strong>
                     <small>
-                      {song.year} · {song.album}
+                      周杰伦 · {song.year} · {song.album}
                     </small>
                     <small>
                       {level
@@ -496,6 +502,7 @@ export default function Library() {
                           ? versions.length + "/3 已导入"
                           : "待导入"}
                     </small>
+                    <small>{results.length ? "最佳 "+Math.max(...results.map(h=>h.percent))+"%" : "暂无演奏记录"}</small>
                   </button>
                   <button
                     disabled={busy}
@@ -505,7 +512,7 @@ export default function Library() {
                       write(async () => [{ id: name, favorite: !favorite }])
                     }
                   >
-                    {favorite ? "★" : "☆"}
+                    <Heart size={20} fill={favorite?"currentColor":"none"}/>
                   </button>
                 </article>
               );

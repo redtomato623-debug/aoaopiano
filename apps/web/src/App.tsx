@@ -1,9 +1,9 @@
+import { Studio, Dashboard, SongLibrary, rememberPractice } from "./Studio";
 import courseTranslations from "./course-zh.json";
-import { t, chinese, switchLanguage } from "./locale";
+import { t, chinese } from "./locale";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogCourse, CatalogExercise, GeneratedCatalog } from "@pianio/content-schema";
 import { getBestStars, getCompletedCount, getCompletedSlugs, getPracticeStreak, isExerciseComplete, recordPracticeDay, exportProgress, importProgress, resetProgress } from "./progress";
-import { describeMidiSupport } from "@pianio/midi-web";
 import { startAudio } from "./audio/pianoSampler";
 import { DiagnosticsScreen } from "./screens/DiagnosticsScreen";
 import {
@@ -14,18 +14,28 @@ import {
   ChevronRight,
   Menu,
   X,
-  Sun,
   Moon,
-  Settings,
   Music,
   Music2,
   Music4,
-  Github,
-  ExternalLink,
   Keyboard,
 } from "lucide-react";
 
-const courseText = (value: string) => (courseTranslations as Record<string, string>)[value] ?? value;
+const correctedTitles:Record<string,string>={
+ "Moonlight Sonata (1st Movement)":"月光奏鸣曲（第一乐章）",
+ "Chopin Nocturne Op. 9 No. 2":"肖邦夜曲 Op. 9 No. 2",
+ "Dvořák - New World Largo":"德沃夏克《新世界》广板",
+ "Minuet in G (Bach/Petzold)":"G 大调小步舞曲",
+ "Schubert Serenade (Ständchen)":"舒伯特小夜曲",
+ "Morning Mood (Grieg)":"格里格《晨景》",
+ "Handel Sarabande in D Minor":"亨德尔 D 小调萨拉班德舞曲",
+ "Bach Prelude in C (BWV 846)":"巴赫 C 大调前奏曲 BWV 846",
+ "Vivaldi - Spring (Four Seasons)":"维瓦尔第《四季》之春",
+ "Bach-Gounod Ave Maria":"圣母颂",
+ "Schumann - Träumerei":"舒曼《梦幻曲》",
+ "Chopin Waltz Op. 64 No. 2":"肖邦圆舞曲 Op. 64 No. 2"
+};
+const courseText = (value: string) => correctedTitles[value] ?? (courseTranslations as Record<string, string>)[value] ?? value;
 
 const JayLibrary = lazy(() => import("./jay/Library"));
 
@@ -97,77 +107,8 @@ function TrophyIcon({ variant = "gold", size = 22 }: { variant?: "gold" | "silve
   );
 }
 
-function PianioMascot({ height = 200 }: { height?: number }) {
-  const width = Math.round(height * (200 / 236));
-  return (
-    <svg
-      className="mascot"
-      viewBox="0 0 200 236"
-      width={width}
-      height={height}
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      style={{ overflow: 'visible' }}
-    >
-      {/* Right arm (behind body) */}
-      <path d="M150 120 C158 134 161 150 157 166" stroke="#2D2D2D" strokeWidth="14" strokeLinecap="round" fill="none"/>
-      <path d="M150 120 C158 134 161 150 157 166" stroke="#3B9AB2" strokeWidth="10" strokeLinecap="round" fill="none"/>
-
-      {/* Legs */}
-      <path d="M76 143 L70 197" stroke="#2D2D2D" strokeWidth="16" strokeLinecap="round" fill="none"/>
-      <path d="M76 143 L70 197" stroke="#3B9AB2" strokeWidth="12" strokeLinecap="round" fill="none"/>
-      <path d="M122 143 L128 197" stroke="#2D2D2D" strokeWidth="16" strokeLinecap="round" fill="none"/>
-      <path d="M122 143 L128 197" stroke="#3B9AB2" strokeWidth="12" strokeLinecap="round" fill="none"/>
-
-      {/* Shoes */}
-      <ellipse cx="64" cy="204" rx="16" ry="9" fill="white" stroke="#2D2D2D" strokeWidth="2.5"/>
-      <ellipse cx="134" cy="204" rx="16" ry="9" fill="white" stroke="#2D2D2D" strokeWidth="2.5"/>
-
-      {/* Body 3D shadow */}
-      <rect x="36" y="99" width="118" height="48" rx="5" fill="#2D7A8E" stroke="#2D2D2D" strokeWidth="2.5"/>
-
-      {/* Left arm — waves once then drops to resting position */}
-      <g>
-        <animateTransform
-          attributeName="transform"
-          type="rotate"
-          values="0 40 120;-20 40 120;5 40 120;-20 40 120;5 40 120;-20 40 120;0 40 120"
-          keyTimes="0;0.12;0.24;0.36;0.48;0.6;1"
-          dur="1.5s"
-          repeatCount="1"
-          fill="freeze"
-        />
-        <path d="M40 120 C30 110 20 100 12 92" stroke="#2D2D2D" strokeWidth="14" strokeLinecap="round" fill="none">
-          <animate attributeName="d" from="M40 120 C30 110 20 100 12 92" to="M40 120 C32 134 29 150 33 166" begin="1.5s" dur="0.6s" fill="freeze"/>
-        </path>
-        <path d="M40 120 C30 110 20 100 12 92" stroke="#3B9AB2" strokeWidth="10" strokeLinecap="round" fill="none">
-          <animate attributeName="d" from="M40 120 C30 110 20 100 12 92" to="M40 120 C32 134 29 150 33 166" begin="1.5s" dur="0.6s" fill="freeze"/>
-        </path>
-      </g>
-
-      {/* Stem */}
-      <rect x="143" y="25" width="7" height="73" rx="1" fill="#3B9AB2" stroke="#2D2D2D" strokeWidth="2.5"/>
-
-      {/* Body */}
-      <rect x="32" y="95" width="118" height="48" rx="5" fill="#3B9AB2" stroke="#2D2D2D" strokeWidth="2.5"/>
-
-      {/* Flag */}
-      <path d="M147 26 C151 16 178 14 183 32 C186 46 168 50 150 54 Z" fill="#E8B84B" stroke="#2D2D2D" strokeWidth="2.5" strokeLinejoin="round"/>
-
-      {/* Left eye */}
-      <ellipse cx="76" cy="113" rx="13" ry="14" fill="white" stroke="#2D2D2D" strokeWidth="2.2"/>
-      <circle cx="73" cy="110" r="6.5" fill="#2D2D2D"/>
-      <circle cx="71" cy="108" r="2.2" fill="white"/>
-
-      {/* Right eye */}
-      <ellipse cx="114" cy="113" rx="13" ry="14" fill="white" stroke="#2D2D2D" strokeWidth="2.2"/>
-      <circle cx="111" cy="110" r="6.5" fill="#2D2D2D"/>
-      <circle cx="109" cy="108" r="2.2" fill="white"/>
-
-      {/* Mouth */}
-      <path d="M88 130 Q95 137 102 130" stroke="#2D2D2D" strokeWidth="2.2" strokeLinecap="round" fill="none"/>
-    </svg>
-  );
+function PianioMascot({height=80}:{height?:number}) {
+ return <img src="./aoao.png" alt="AOAO Piano" width={height} height={height} style={{borderRadius:"24%"}}/>;
 }
 
 function InlineStars({ count, size = 12 }: { count: 1 | 2 | 3; size?: number }) {
@@ -185,7 +126,8 @@ function InlineStars({ count, size = 12 }: { count: 1 | 2 | 3; size?: number }) 
 
 
 type Route =
-  | { screen: "jay" }
+  | {screen:"home" | "library" | "settings" | "favorites"}
+  | { screen: "jay"; song?:string }
   | { screen: "catalog" }
   | { screen: "diagnostics" }
   | { screen: "progress" }
@@ -197,9 +139,9 @@ function parseRoute(hash: string): Route {
   const trimmed = hash.replace(/^#\/?/, "").replace(/\/+$/, "");
 
   if (trimmed === "jay") return { screen: "jay" };
-  if (!trimmed) {
-    return { screen: "catalog" };
-  }
+  if (!trimmed) return {screen:"home"};
+  if (trimmed.startsWith("jay/")) return {screen:"jay",song:decodeURIComponent(trimmed.slice(4))};
+  if (trimmed==="library" || trimmed==="settings" || trimmed==="favorites") return {screen:trimmed};
 
   if (trimmed === "diagnostics") {
     return { screen: "diagnostics" };
@@ -748,6 +690,7 @@ function ExerciseScreen({
       ? course.exercises[exerciseIndex + 1]
       : null;
 
+  useEffect(()=>{rememberPractice(getExerciseHref(course.id,exercise.slug))},[course.id,exercise.slug]);
   const [outlineOpen, setOutlineOpen] = useState(() => !window.matchMedia("(orientation: landscape) and (max-width: 1440px)").matches);
   const panelResetRef = useRef<(() => void) | null>(null);
 
@@ -1135,61 +1078,15 @@ function ScrollToTop() {
   );
 }
 
-function TopNav({ midi, darkMode, setDarkMode, route }: {
-  midi: { available: boolean; summary: string };
-  darkMode: boolean;
-  setDarkMode: (fn: (v: boolean) => boolean) => void;
-  route: Route;
-}) {
-  return (
-    <header className="top-nav">
-      <a className="top-nav-logo" href={getCatalogHref()}>
-        <img src={import.meta.env.BASE_URL + "pianio.svg"} alt="" className="top-nav-logo-icon" width={24} height={24} />
-        {t("aoaopiano")}
-      </a>
-      <nav className="top-nav-links">
-        <a className={route.screen === "jay" ? "active" : undefined} href="#/jay">{chinese ? "周杰伦曲库" : "Jay Chou"}</a>
-        <a className={route.screen === "catalog" ? "active" : undefined} href={getCatalogHref()}>{t("Courses")}</a>
-        <a className={route.screen === "progress" ? "active" : undefined} href={getProgressHref()}>{t("Progress")}</a>
-      </nav>
-      <div className="top-nav-right">
-        <button type="button" onClick={switchLanguage}>{chinese ? t("English") : "简体中文"}</button>
-        <span className={midi.available ? "midi-indicator ok" : "midi-indicator warn"}>
-          <span className="midi-dot" />
-          {t(midi.summary)}
-        </span>
-        <a className="top-nav-settings" href="#/diagnostics" title={t("MIDI Diagnostics")} aria-label={t("MIDI diagnostics")}>
-          <Settings size={16} />
-        </a>
-        <button
-          className="theme-toggle-btn"
-          onClick={() => setDarkMode((v) => !v)}
-          title={darkMode ? t("Switch to light mode") : t("Switch to dark mode")}
-          aria-label={darkMode ? t("Switch to light mode") : t("Switch to dark mode")}
-        >
-          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-      </div>
-    </header>
-  );
-}
-
 export default function App() {
   const [catalog, setCatalog] = useState<GeneratedCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progressVersion, setProgressVersion] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("pianio:dark") === "1");
   const handleExerciseComplete = () => { recordPracticeDay(); setProgressVersion((v) => v + 1); };
-  const resumeTarget = catalog ? getResumeTarget(catalog) : null;
-  const hasProgress = catalog
-    ? catalog.courses.some((c) => getCompletedCount(c.id) > 0)
-    : false;
-  void progressVersion; // causes resumeTarget/hasProgress to recompute after completion
   const [route, setRoute] = useState<Route>(() =>
     typeof window === "undefined" ? { screen: "catalog" } : parseRoute(window.location.hash)
   );
-  const midi = describeMidiSupport();
+
 
   useEffect(() => {
     const handler = () => {
@@ -1205,14 +1102,7 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.setAttribute("data-theme", "dark");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
-    localStorage.setItem("pianio:dark", darkMode ? "1" : "0");
-  }, [darkMode]);
+
 
   useEffect(() => {
     let active = true;
@@ -1259,7 +1149,7 @@ export default function App() {
 
     const syncRoute = () => {
       const update = () => setRoute(parseRoute(window.location.hash));
-      if (document.startViewTransition) {
+      if (document.startViewTransition && !location.hash.includes("/exercises/") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.startViewTransition(update);
       } else {
         update();
@@ -1286,7 +1176,7 @@ export default function App() {
       : null;
 
   useEffect(() => {
-    const base = "aoaopiano";
+    const base = "AOAO Piano";
     if (route.screen === "progress") {
       document.title = `${t("My Progress")} | ${base}`;
     } else if (route.screen === "diagnostics") {
@@ -1320,8 +1210,13 @@ export default function App() {
         <div className="score-spinner" />
       </div>
     );
+  } else if (route.screen === "home") {
+    content = <Dashboard catalog={catalog} resume={getResumeTarget(catalog)}/>;
+  } else if (route.screen === "library" || route.screen === "favorites") {
+    content = <><SongLibrary key={route.screen} catalog={catalog} favorites={route.screen==="favorites"}/>
+      {route.screen==="favorites" && <Suspense fallback={null}><JayLibrary favorites/></Suspense>}</>;
   } else if (route.screen === "jay") {
-    content = <Suspense fallback="加载曲库…"><JayLibrary /></Suspense>;
+    content = <Suspense fallback="加载曲库…"><JayLibrary key={route.song} initial={route.song}/></Suspense>;
   } else if (route.screen === "catalog") {
     content = <CatalogScreen catalog={catalog} progressVersion={progressVersion} />;
   } else if (route.screen === "progress") {
@@ -1363,127 +1258,15 @@ export default function App() {
     );
   }
 
-  return (
-    <>
-    <a href="#main-content" className="skip-link">{t("Skip to content")}</a>
-    <TopNav midi={midi} darkMode={darkMode} setDarkMode={setDarkMode} route={route} />
-    {route.screen === "catalog" && (
-      <header className="hero-panel">
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <h1>{t("aoaopiano")}</h1>
-            <p className="hero-tagline">{t("Free piano lessons that listen. Connect a MIDI keyboard, sight-read real scores, and get graded in real time.")}</p>
-            <p className="hero-stat-line">{catalog?.courses.length ?? '…'} {t("courses ·")} {catalog?.courses.reduce((t, c) => t + c.exerciseCount, 0) ?? '…'} {t("exercises · Open source")}</p>
-            <a className="action-link primary hero-cta" href={resumeTarget?.href ?? getCatalogHref()}>
-              {hasProgress ? t("Continue") : t("Start learning")}
-            </a>
-            {hasProgress && resumeTarget && (
-              <p className="hero-resume-hint">{t("Next up:")} {resumeTarget.label}</p>
-            )}
-              <div className="hero-steps" aria-label={t("How it works")}>
-                <div className="hero-step">
-                  <Keyboard size={24} />
-                  <h3>{t("Connect")}</h3>
-                  <p>{t("Plug in any MIDI keyboard")}</p>
-                </div>
-                <div className="hero-step">
-                  <Music size={24} />
-                  <h3>{t("Play")}</h3>
-                  <p>{t("Follow real sheet music in real time")}</p>
-                </div>
-                <div className="hero-step">
-                  <Check size={24} />
-                  <h3>{t("Learn")}</h3>
-                  <p>{t("Get graded and track your progress")}</p>
-                </div>
-              </div>
-          </div>
-          <div className="hero-mascot-area" aria-hidden="true">
-            <PianioMascot height={260} />
-          </div>
-        </div>
-      </header>
-    )}
-    <main className="app-shell" id="main-content">
-
-      <div className={`browser-layout${sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" ? "" : " no-sidebar"}`}>
-        {sidebarOpen && route.screen !== "catalog" && route.screen !== "exercise" && route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" && (
-          <aside className="browser-sidebar">
-            <section className="panel sidebar-panel">
-              <div className="section-head">
-                <div>
-                  <span className="eyebrow">{t("Navigation")}</span>
-                  <h2>{t("Courses")}</h2>
-                </div>
-                <div className="sidebar-nav-actions">
-                  <button className="panel-toggle-btn" onClick={() => setSidebarOpen(false)} title={t("Collapse sidebar")} aria-label={t("Collapse sidebar")}><X size={14} /></button>
-                  <a className="plain-link" href={getCatalogHref()}>{t("All courses")}</a>
-                  <a className="plain-link" href={getProgressHref()}>{t("Progress")}</a>
-                </div>
-              </div>
-
-              {!catalog ? (
-                <p className="support-copy">{t("Course list appears after the generated catalog loads.")}</p>
-              ) : (
-                <nav className="course-nav sidebar-shelves" aria-label={t("Course catalog")}>
-                  {(() => {
-                    const groups = groupCourses(catalog.courses);
-                    const methodCourses = groups.find(g => g.label === "Method")?.courses ?? [];
-                    const techniqueCourses = groups.find(g => g.label === "Technique")?.courses ?? [];
-                    const songCourses = groups.find(g => g.label === "Songs")?.courses ?? [];
-                    return (
-                      <>
-                        {methodCourses.length > 0 && <SidebarShelf courses={methodCourses} title={t("Method")} activeCourseId={activeCourseId} />}
-                        {techniqueCourses.length > 0 && <SidebarShelf courses={techniqueCourses} title={t("Technique")} activeCourseId={activeCourseId} />}
-                        {songCourses.length > 0 && <SidebarShelf courses={songCourses} title={t("Songs")} activeCourseId={activeCourseId} />}
-                      </>
-                    );
-                  })()}
-                </nav>
-              )}
-            </section>
-          </aside>
-        )}
-
-        <section className="browser-main">
-          {route.screen !== "progress" && route.screen !== "diagnostics" && route.screen !== "jay" && route.screen !== "catalog" && (
-          <nav className="breadcrumbs" aria-label={t("Breadcrumb")}>
-            {!sidebarOpen && (
-              <button className="panel-toggle-btn expand" onClick={() => setSidebarOpen(true)} title={t("Show sidebar")} aria-label={t("Show sidebar")}><Menu size={16} /></button>
-            )}
-            <a href={getCatalogHref()}>{t("Courses")}</a>
-            {selectedCourse ? (
-              <>
-                <span>/</span>
-                <a href={getCourseHref(selectedCourse.id)}>{selectedCourse.title}</a>
-              </>
-            ) : null}
-            {selectedExercise ? (
-              <>
-                <span>/</span>
-                <span aria-current="page">{selectedExercise.title}</span>
-              </>
-            ) : null}
-          </nav>
-          )}
-
-          {content}
-        </section>
-      </div>
-      <ScrollToTop />
-    </main>
-    <footer className="site-footer">
-      <div className="footer-brand">
-        <PianioMascot height={32} />
-        <span className="site-footer-brand">{t("aoaopiano")}</span>
-      </div>
-      <div className="footer-tagline">{t("Free, open-source piano lessons that listen.")}</div>
-      <div className="site-footer-links">
-        <a href="https://github.com/ismaelponce/pianio" target="_blank" rel="noreferrer"><Github size={14} /> {t("GitHub")}</a>
-        <a href="https://github.com/ismaelponce/pianio/blob/main/LICENSE" target="_blank" rel="noreferrer">{t("MIT License")}</a>
-        <span className="footer-midi-badge"><Keyboard size={12} /> {t("MIDI")}</span>
-      </div>
-    </footer>
-    </>
-  );
+  return <Studio screen={route.screen}>
+    {route.screen==="catalog" && <h1>{chinese?"课程学习":"Courses"}</h1>}
+    {route.screen==="course" && catalog && <details className="course-switch" key={activeCourseId}>
+      <summary>{chinese?"切换课程":"Browse courses"}</summary>
+      {groupCourses(catalog.courses).filter(group=>group.courses.length).map(group=>
+        <SidebarShelf key={group.label} title={t(group.label)} courses={group.courses} activeCourseId={activeCourseId}/>
+      )}
+    </details>}
+    {content}
+    <ScrollToTop/>
+  </Studio>;
 }
