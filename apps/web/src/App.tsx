@@ -6,6 +6,7 @@ import type { CatalogCourse, CatalogExercise, GeneratedCatalog } from "@pianio/c
 import { getBestStars, getCompletedCount, getCompletedSlugs, getPracticeStreak, isExerciseComplete, recordPracticeDay, exportProgress, importProgress, resetProgress } from "./progress";
 import { startAudio } from "./audio/pianoSampler";
 import { DiagnosticsScreen } from "./screens/DiagnosticsScreen";
+import { ChordsScreen } from "./screens/ChordsScreen";
 import {
   Check,
   ArrowLeft,
@@ -130,6 +131,7 @@ type Route =
   | { screen: "jay"; song?:string }
   | { screen: "catalog" }
   | { screen: "diagnostics" }
+  | { screen: "chords" }
   | { screen: "progress" }
   | { screen: "course"; courseId: string }
   | { screen: "exercise"; courseId: string; exerciseSlug: string }
@@ -145,6 +147,10 @@ function parseRoute(hash: string): Route {
 
   if (trimmed === "diagnostics") {
     return { screen: "diagnostics" };
+  }
+
+  if (trimmed === "chords") {
+    return { screen: "chords" };
   }
 
   if (trimmed === "progress") {
@@ -1223,6 +1229,8 @@ export default function App() {
     content = <ProgressScreen catalog={catalog} progressVersion={progressVersion} onImport={() => setProgressVersion((v) => v + 1)} />;
   } else if (route.screen === "diagnostics") {
     content = <DiagnosticsScreen />;
+  } else if (route.screen === "chords") {
+    content = <ChordsScreen />;
   } else if (route.screen === "notfound") {
     content = (
       <section className="panel empty-panel notfound-panel">

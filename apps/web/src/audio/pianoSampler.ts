@@ -141,6 +141,25 @@ export function playChord(midiNotes: number[]): void {
   }
 }
 
+export function samplerReady(): boolean {
+  return getBackgroundSampler().loaded;
+}
+
+/** Play a chord (or single notes) held for the given number of seconds. */
+export function playChordLong(midiNotes: number[], seconds: number): void {
+  const s = getBackgroundSampler();
+  if (!s.loaded) return;
+  const now = Tone.now();
+  for (const note of midiNotes) {
+    try {
+      const noteName = Tone.Frequency(note, "midi").toNote();
+      s.triggerAttackRelease(noteName, Math.max(0.2, seconds), now);
+    } catch {
+      // ignore out-of-range notes
+    }
+  }
+}
+
 /**
  * Start a metronome-synced count-in for performance mode.
  * Clicks on each beat using the Transport, calls onCountBeat with remaining beats,
